@@ -53,7 +53,7 @@ jobs:
             Get-ChildItem $env:ProgramFiles, "$env:windir\Temp", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:PUBLIC\Desktop" -Force | ForEach-Object FullName
             Get-ScheduledTask | ForEach-Object TaskName
             Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall | ForEach-Object Name
-            (Get-Item HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Property
+            (Get-Item HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -ErrorAction Ignore).Property # not every runner has it
           }
           $before = Get-Traces
           Invoke-Setup (Get-Item dist/*.exe).FullName '/silent /desktop'
