@@ -35,10 +35,28 @@ This is the other software. It puts things on your Stream Deck, it does things w
 - **Discord, media, volume, weather, timers, programs, websites, hotkeys.** The usual. It just works, which is less usual.
 - **Press, double press and hold.** One key, three jobs. Fifteen keys, forty-five jobs. You're welcome.
 - **Three designs.** Change one setting and the whole deck looks different.
-- **Keys from code.** A key is a bit of JavaScript in a sandbox. You can open every one of them and see how it is made.
+- **Keys from code.** A key is a bit of JavaScript in a sandbox. You can open every one of them and see how it is made, or [let the AI write yours](#build-the-key-nobody-built).
 - **[Eleven languages](#languages)**, light and dark, and an undo button that undoes.
 
 <img src="docs/images/designs.png" alt="The designs Standard, Pur and Pop">
+
+## Build the key nobody built
+
+There is no plugin for what you want? Describe it. Turn on the AI in the settings, enter your own key for Anthropic, OpenAI, Google or any compatible service, and tell Decky what you want, typed or spoken:
+
+> A key that shows my GPU temperature and turns red above 80.
+>
+> A page for streaming, with my scenes and a mute button.
+>
+> Make the clock look like an old cassette.
+
+Decky writes the key as code, shows you a preview and puts it on the deck. You don't like it? Say so, or press undo.
+
+That is the whole trick. You don't wait for somebody to write a plugin, and you don't need to know how. If a key can do it, you can ask for it. Afterwards you can open the code and see how it works, and it runs in the same sandbox as every other key.
+
+You already have an AI program you like? It can connect over MCP and build keys, pages and designs from there.
+
+The AI is off until you turn it on. Your key is encrypted by Windows and only goes to its provider, and Decky asks before it reads a file, a web page or a program. If you leave it off, nobody will ask you about it every morning.
 
 ## The buddies
 
@@ -101,12 +119,6 @@ Something sounds odd in yours? [Tell us](https://github.com/veniplex/decky/issue
 <summary><b>Temperatures and fans</b></summary>
 
 Windows gives these values only to programs with administrator rights. So a small sensor helper reads them and passes them on, and the app itself never runs as administrator. For most CPU values it also needs the driver [PawnIO](https://pawnio.eu/). The app tells you if it is missing.
-</details>
-
-<details>
-<summary><b>AI, if you want it</b></summary>
-
-It is off. If you turn it on, you enter your own key for Anthropic, OpenAI, Google or any compatible service, and Decky builds keys and pages from what you tell it. Other AI programs can connect over MCP. If you leave it off, nobody will ask you about it every morning.
 </details>
 
 <details>
