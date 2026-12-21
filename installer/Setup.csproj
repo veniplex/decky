@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The setup runs on the .NET Framework that is part of every Windows 10 and 11, so it stays small and needs nothing to start.
+    build.ps1 in the root builds it twice: as the setup with the app inside (Payload), and without it as the uninstaller.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>Decky-Setup</AssemblyName>
+    <RootNamespace>DeckSetup</RootNamespace>
+    <AssemblyTitle>Decky Setup</AssemblyTitle>
+    <Product>Decky</Product>
+    <Description>Decky Setup</Description>
+    <Company>veniplex</Company>
+    <Copyright>Copyright © 2026 veniplex</Copyright>
+    <Version>1.0.0-beta.1</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\src\DeckApp\decky.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <!-- The libraries of the .NET Framework itself, so nothing has to be downloaded for the build. -->
+    <FrameworkPathOverride>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <NoWarn>$(NoWarn);MSB3644;CS1701;CS1702</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(Payload)" LogicalName="app.zip" Condition="'$(Payload)' != ''" />
+  </ItemGroup>
+</Project>

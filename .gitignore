@@ -1,0 +1,14 @@
+bin/
+obj/
+artifacts/
+dist/
+*.user
+.vs/
+__pycache__/
+
+# private, stays on the PC of the author
+/backups/
+/entwuerfe/
+/mockup/
+/scenes/
+/layout-preview.png

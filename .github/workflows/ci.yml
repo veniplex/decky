@@ -1,0 +1,66 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - name: Texts in all languages
+        run: python tools/check_texts.py
+        env: { PYTHONUTF8: 1 }
+      - name: Known holes in dependencies
+        shell: pwsh
+        run: |
+          foreach ($project in 'src/DeckApp', 'src/SensorHelper') {
+            dotnet restore $project
+            $report = dotnet list $project package --vulnerable --include-transitive | Out-String
+            $report
+            if ($report -match 'has the following vulnerable packages') { exit 1 }
+          }
+      - name: Build the setup
+        shell: pwsh
+        run: ./build.ps1
+      - name: Draw a page
+        shell: pwsh
+        run: |
+          $env:DECKAPP_HOME = "$env:RUNNER_TEMP\deck"
+          $app = Start-Process artifacts/app/Decky.exe "--preview $env:RUNNER_TEMP\page.png" -PassThru
+          if (-not $app.WaitForExit(60000)) { $app.Kill(); throw 'The app did not finish' }
+          if (-not (Test-Path "$env:RUNNER_TEMP\page.png")) { throw 'No picture' }
+      - name: The texts of the setup fit
+        shell: pwsh
+        run: |
+          foreach ($language in 'de', 'en', 'da', 'es', 'fr', 'it', 'nl', 'nb', 'fi', 'sv', 'zh') {
+            foreach ($program in 'setup', 'uninstall') {
+              $code = (Start-Process "artifacts/$program/Decky-Setup.exe" "/picture $env:RUNNER_TEMP\$program-$language.png Idle $language" -Wait -PassThru).ExitCode
+              if ($code -ne 0) { throw "$program in ${language}: something is cut off or covered" }
+            }
+          }
+      - name: Install and remove it
+        shell: pwsh
+        run: |
+          $app = "$env:ProgramFiles\Decky"
+          function Invoke-Setup($file, $arguments) { $code = (Start-Process $file $arguments -Wait -PassThru).ExitCode; if ($code -ne 0) { Get-Content "$env:windir\Temp\Decky-Setup.log"; throw "$arguments ended with $code" } }
+          function Get-Traces {
+            Get-ChildItem $env:ProgramFiles, "$env:windir\Temp", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:PUBLIC\Desktop" -Force | ForEach-Object FullName
+            Get-ScheduledTask | ForEach-Object TaskName
+            Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall | ForEach-Object Name
+            (Get-Item HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Property
+          }
+          $before = Get-Traces
+          Invoke-Setup (Get-Item dist/*.exe).FullName '/silent /desktop'
+          if (-not (Test-Path "$app\Decky.exe") -or (Get-ScheduledTask 'Decky Sensor Helper').Actions.Execute -ne "$app\helper\Decky.SensorHelper.exe") { throw 'Not everything is installed' }
+          Invoke-Setup "$app\Uninstall.exe" '/uninstall /silent'
+          Start-Sleep 5 # the uninstaller deletes itself after it has ended
+          $left = Get-Traces | Where-Object { $_ -notin $before -and $_ -match 'Decky|~' }
+          if ($left) { throw "Something is left: $left" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: setup, path: dist/, retention-days: 7 }

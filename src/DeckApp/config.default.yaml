@@ -1,0 +1,28 @@
+# The setup of the first start, see docs/technical.md. The first page is empty, the tour of the editor shows how to fill it. Keys are numbered from the top left, row by row, here for 5 x 3 keys. Config.FitTo moves them for other decks, and the scenes ask deck for its size.
+version: 4
+settings:
+  asleep: page:Ruhezustand
+  quit: page:Beendet
+pages:
+- id: default
+  name: Standard
+  when: {}
+  keys: {}
+- id: Bildschirmschoner
+  name: Bildschirmschoner
+  when:
+    idle: 10
+  scene: camp
+- id: Gesperrt
+  name: Gesperrt
+  when:
+    locked: true
+  scene: castle
+- id: Ruhezustand
+  name: Ruhezustand
+  when: {}
+  scene: bed
+- id: Beendet
+  name: App beendet
+  when: {}
+  scene: plug

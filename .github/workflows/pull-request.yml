@@ -1,0 +1,24 @@
+name: Pull request
+on:
+  pull_request: { types: [opened, edited, reopened, synchronize] }
+permissions: {}
+jobs:
+  issue:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Belongs to an issue
+        env: { BODY: "${{ github.event.pull_request.body }}" }
+        run: |
+          if ! grep -qiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' <<< "$BODY"; then
+            echo "::error::Every pull request solves an issue. Add 'Fixes #12' with the number of the issue to the text."
+            exit 1
+          fi
+  dependencies:
+    if: ${{ !github.event.repository.private }} # GitHub offers the review only for public repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

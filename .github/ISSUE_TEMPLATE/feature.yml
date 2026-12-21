@@ -1,0 +1,24 @@
+name: 💡 Feature request
+description: A new key, a new trick for a buddy or anything else
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What do you want to do?, description: "One wish for each issue." }
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes: { label: How could it look? }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - { label: Decky has nothing like it yet, required: true }
+        - { label: "There is no [issue](https://github.com/veniplex/decky/issues?q=is%3Aissue) for something like it yet", required: true }
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Help
+      options:
+        - { label: I would like to build it myself }

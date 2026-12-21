@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>decky.ico</ApplicationIcon>
+    <AssemblyName>Decky</AssemblyName>
+    <RootNamespace>DeckApp</RootNamespace>
+    <!-- Compared with the newest release on GitHub, see AppUpdate. -->
+    <Version>1.0.0-beta.1</Version>
+    <AssemblyTitle>Decky</AssemblyTitle>
+    <Product>Decky</Product>
+    <Description>Decky</Description>
+    <Company>veniplex</Company>
+    <Copyright>Copyright © 2026 veniplex</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Builds from the code have a page for developers in the settings. build.ps1 leaves it out of the setup. -->
+    <DefineConstants Condition="'$(Developer)' != 'false'">$(DefineConstants);DEVELOPER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="editor\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="editor\developer.js" Condition="'$(Developer)' == 'false'" />
+    <None Update="assets\Rajdhani-Bold.ttf" Link="editor\Rajdhani-Bold.ttf" />
+    <None Include="icon-*.*" Link="editor\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="ai-guide.md;config.default.yaml" Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The sensor helper comes with the app, which installs and updates it from here. -->
+  <Target Name="BundleSensorHelper" AfterTargets="Build" Condition="'$(BuildingInsideVisualStudio)' != 'true' and '$(BundleHelper)' != 'false'">
+    <MSBuild Projects="..\SensorHelper\SensorHelper.csproj" Targets="Restore" Properties="Configuration=Release" />
+    <MSBuild Projects="..\SensorHelper\SensorHelper.csproj" Targets="Publish" Properties="Configuration=Release;PublishDir=$([System.IO.Path]::GetFullPath('$(OutDir)'))helper\;_Dummy=$(Configuration)" />
+  </Target>
+  <!-- The package also references its WPF control, which conflicts with the Windows Forms assemblies. -->
+  <Target Name="RemoveWebViewWpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

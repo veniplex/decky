@@ -1,0 +1,48 @@
+name: 🎛️ Device test
+description: Tell us how Decky runs with a supported deck and your system
+labels: [hardware]
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Your deck
+      options:
+        - "Elgato Stream Deck MK.2"
+        - "Elgato Stream Deck (original, before the MK.2)"
+        - "Elgato Stream Deck Mini"
+        - "Elgato Stream Deck XL"
+        - "Elgato Stream Deck Neo"
+        - "Elgato Stream Deck +"
+        - "Elgato Stream Deck + XL"
+        - "Elgato Stream Deck Pedal"
+        - "Elgato Stream Deck Module (6 keys)"
+        - "Elgato Stream Deck Module (15 keys)"
+        - "Elgato Stream Deck Module (32 keys)"
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes: { label: How does it run?, options: [Everything works, Some things do not work, It is not recognized] }
+    validations: { required: true }
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What have you tried?
+      options:
+        - { label: Pictures are on the right keys and the right way up }
+        - { label: Every key reacts }
+        - { label: "Dials, touch strip, info bar, touch points or pedals react, if it has them" }
+        - { label: It comes back after unplugging and after standby }
+  - type: textarea
+    id: problem
+    attributes: { label: What does not work?, description: A photo of the deck helps. }
+  - type: input
+    id: usb
+    attributes: { label: USB id, description: "Only if it is not recognized: Device Manager → your deck → Details → Hardware Ids", placeholder: "VID_0FD9&PID_…" }
+  - type: input
+    id: version
+    attributes: { label: Version of the app, placeholder: 1.0.0-beta.1 }
+    validations: { required: true }
+  - type: input
+    id: windows
+    attributes: { label: System, placeholder: Windows 11 25H2 }
+    validations: { required: true }

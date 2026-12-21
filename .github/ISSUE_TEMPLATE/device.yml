@@ -1,0 +1,32 @@
+name: 🔌 Device request
+description: A deck that is not supported yet, from Elgato or anyone else
+labels: [hardware]
+body:
+  - type: input
+    id: maker
+    attributes: { label: Manufacturer }
+    validations: { required: true }
+  - type: input
+    id: model
+    attributes: { label: Model, description: The full product name }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: Product page, placeholder: "https://…" }
+    validations: { required: true }
+  - type: input
+    id: usb
+    attributes: { label: USB id, description: "If you have the device: Device Manager → your deck → Details → Hardware Ids", placeholder: "VID_0FD9&PID_…" }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - { label: I have the device and would test it }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - { label: "It is not in the [list of supported devices](https://github.com/veniplex/decky/blob/main/docs/compatibility.md)", required: true }
+        - { label: "There is no [issue](https://github.com/veniplex/decky/issues?q=is%3Aissue) for it yet", required: true }

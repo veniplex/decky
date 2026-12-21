@@ -1,0 +1,47 @@
+name: 🐞 Bug report
+description: A key, the editor, the setup or a buddy does not do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happens?, description: And what did you expect instead? Pictures help. One bug for each issue., }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How can we make it happen?, placeholder: "1. Open …\n2. Press …" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version of the app, description: In the settings at the bottom, placeholder: 1.0.0-beta.1 }
+    validations: { required: true }
+  - type: dropdown
+    id: deck
+    attributes:
+      label: Your deck
+      options:
+        - "Elgato Stream Deck MK.2"
+        - "Elgato Stream Deck (original, before the MK.2)"
+        - "Elgato Stream Deck Mini"
+        - "Elgato Stream Deck XL"
+        - "Elgato Stream Deck Neo"
+        - "Elgato Stream Deck +"
+        - "Elgato Stream Deck + XL"
+        - "Elgato Stream Deck Pedal"
+        - "Elgato Stream Deck Module (6 keys)"
+        - "Elgato Stream Deck Module (15 keys)"
+        - "Elgato Stream Deck Module (32 keys)"
+        - None connected
+    validations: { required: true }
+  - type: input
+    id: windows
+    attributes: { label: Windows, placeholder: Windows 11 25H2 }
+  - type: textarea
+    id: log
+    attributes: { label: Log, description: "The last lines of `%USERPROFILE%\\.deckapp\\deck.log`. Look through them first, they can contain names of your programs.", render: text }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - { label: "It is not a security problem ([how to report those](https://github.com/veniplex/decky/security/policy))", required: true }
+        - { label: There is no issue for it yet, required: true }
