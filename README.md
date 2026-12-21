@@ -50,6 +50,8 @@ There is no plugin for what you want? Describe it. Turn on the AI in the setting
 >
 > Make the clock look like an old cassette.
 
+<img src="docs/images/ai.png" alt="Decky builds a key for the GPU temperature from one sentence">
+
 Decky writes the key as code, shows you a preview and puts it on the deck. You don't like it? Say so, or press undo.
 
 That is the whole trick. You don't wait for somebody to write a plugin, and you don't need to know how. If a key can do it, you can ask for it. Afterwards you can open the code and see how it works, and it runs in the same sandbox as every other key.
