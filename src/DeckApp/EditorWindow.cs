@@ -19,7 +19,7 @@ sealed class EditorWindow : OwnFrame
 
     /// <summary>What the page sends. Id comes back with the answer, the other fields depend on the type.</summary>
     sealed record Message(string Type, int Id, Config? Config, int Revision, string? Page, int Size, List<Engine.Sketch>? Sketches, bool Square, bool On, string? Slot, string? Place, string? When, JsonObject? Pretend,
-        string? Text, string? Code, int Number, string? Provider, string? Address, string? Key, bool Spoken);
+        string? Text, string? Code, int Number, string? Provider, string? Address, string? Key, bool Spoken, string? Model);
 
     readonly ConfigStore _store;
     readonly Engine _main;
@@ -272,8 +272,8 @@ sealed class EditorWindow : OwnFrame
                 case "ai": // where the user is: "page" asks about the setup, else about the open block or action
                     var place = message.Place ?? "";
                     (_held, _worked) = (null, default); // the end of the last answer must not turn up in this one
-                    Answer(id, message.When == "page" ? await _assistant.AskPage(Current, message.Text!, place.StartsWith("page:") ? place[5..] : Config.DefaultPage, message.On, message.Spoken, _stopAi.Token)
-                        : await _assistant.Ask(Current, message.Text!, message.Code!, message.When ?? "block", place, message.On, message.Spoken, _stopAi.Token));
+                    Answer(id, message.When == "page" ? await _assistant.AskPage(Current, message.Text!, place.StartsWith("page:") ? place[5..] : Config.DefaultPage, message.On, message.Spoken, message.Model, _stopAi.Token)
+                        : await _assistant.Ask(Current, message.Text!, message.Code!, message.When ?? "block", place, message.On, message.Spoken, message.Model, _stopAi.Token));
                     break;
                 case "aiIdeas": { using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(40)); Answer(id, await _assistant.Ideas(Current, message.When ?? "", message.Text ?? "", message.Code ?? "", wait.Token)); break; }
                 case "aiAllow": _allowed?.TrySetResult(message.On); Answer(id, null); break;

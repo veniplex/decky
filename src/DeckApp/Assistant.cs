@@ -135,10 +135,10 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     }
 
     /// <summary>A wish at a page of the deck: the setup changes as a whole, like over MCP.</summary>
-    public async Task<Reply> AskPage(Config config, string wish, string page, bool waits, bool spoken, CancellationToken stop)
+    public async Task<Reply> AskPage(Config config, string wish, string page, bool waits, bool spoken, string? picked, CancellationToken stop)
     {
         var provider = Provider.Of(config.Settings);
-        if (!provider.Ready || config.Settings.AiModel is not { Length: > 0 } model) return new("", Error: T("Die KI ist noch nicht eingerichtet."));
+        if (!provider.Ready || (picked ?? config.Settings.AiModel) is not { Length: > 0 } model) return new("", Error: T("Die KI ist noch nicht eingerichtet."));
         string place = "page:" + page, setup = Proposal.Describe(config, engine, true);
         var talk = _talk;
         bool begin = talk == null || talk.Place != place || talk.Provider != provider || talk.Model != model;
@@ -249,10 +249,11 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     /// <param name="code">The code of the block or action as the user sees it.</param>
     /// <param name="waits">Whether a change waits for the yes of the user.</param>
     /// <param name="kind">block, action or situation.</param>
-    public async Task<Reply> Ask(Config config, string wish, string code, string kind, string place, bool waits, bool spoken, CancellationToken stop)
+    /// <param name="picked">The model of this chat, if it is not the one from the settings.</param>
+    public async Task<Reply> Ask(Config config, string wish, string code, string kind, string place, bool waits, bool spoken, string? picked, CancellationToken stop)
     {
         var provider = Provider.Of(config.Settings);
-        if (!provider.Ready || config.Settings.AiModel is not { Length: > 0 } model) return new("", Error: T("Die KI ist noch nicht eingerichtet."));
+        if (!provider.Ready || (picked ?? config.Settings.AiModel) is not { Length: > 0 } model) return new("", Error: T("Die KI ist noch nicht eingerichtet."));
         var talk = _talk;
         bool begin = talk == null || talk.Place != place || talk.Provider != provider || talk.Model != model;
         wish = $"{(begin ? Conversations.Before(Conversations.One) : "")}Wish of the user:\n{wish}";
