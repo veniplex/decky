@@ -12,7 +12,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Version of the app, description: In the settings at the bottom, placeholder: 1.0.0-beta.3 }
+    attributes: { label: Version of the app, description: In the settings at the bottom, placeholder: 1.0.0-beta.4 }
     validations: { required: true }
   - type: dropdown
     id: deck
