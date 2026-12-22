@@ -13,6 +13,7 @@ The app releases the deck while the Elgato software runs and takes it back when 
 ## Files in `%USERPROFILE%\.deckapp`
 
 - `config.yaml`: everything that can be set. Text edits are loaded without a restart. The editor removes comments.
+  If its format changes, add a step to `Steps` in `Config.cs`. An older file goes through all steps it is missing, backups too.
 - `config.yaml.bak`: the version from before the editor was opened.
 - `images`: own key images.
 - `secrets`: API keys and the MCP access key, encrypted by Windows for this user.

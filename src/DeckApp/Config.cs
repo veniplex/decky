@@ -103,10 +103,20 @@ sealed partial class Config
         }
     }
 
+    const int Oldest = 4;
+    /// <summary>What changed in the file, oldest first: the first one makes version 5 out of 4. They stay forever, so an update can skip any number of versions and old backups still open.</summary>
+    static readonly Func<string, string>[] Steps = [];
+    static string Upgrade(string yaml)
+    {
+        if (!int.TryParse(VersionLine().Match(yaml).Groups[1].Value, out int version) || version < Oldest || version > Oldest + Steps.Length) throw new InvalidDataException(T("Diese Datei ist von einer anderen Version der App."));
+        foreach (var step in Steps.Skip(version - Oldest)) yaml = step(yaml);
+        return VersionLine().Replace(yaml, $"version: {Oldest + Steps.Length}", 1);
+    }
+
     public static Config Parse(string yaml)
     {
+        yaml = Upgrade(yaml);
         var reader = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).WithTypeConverter(new OptionValue()).Build();
-        if (!VersionLine().IsMatch(yaml)) throw new InvalidDataException(T("Diese Datei ist von einer anderen Version der App."));
         var config = reader.Deserialize<Config>(yaml) ?? throw new InvalidDataException("The config is empty");
         config.Validate();
         config.Localize();
@@ -154,7 +164,7 @@ sealed partial class Config
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")] public static partial Regex HexColor();
-    [GeneratedRegex(@"^version:\s*4\s*$", RegexOptions.Multiline)] private static partial Regex VersionLine();
+    [GeneratedRegex(@"^version:[ \t]*(\d{1,4})[ \t]*(?=\r?$)", RegexOptions.Multiline)] private static partial Regex VersionLine();
 }
 
 sealed class DeckPages
