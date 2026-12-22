@@ -85,7 +85,7 @@ Don't worry, they come back. They are more forgiving than you after a forced upd
 Windows may say that it does not know the publisher. That is true, a certificate costs money and this app does not. Every release has checksums and a [signed proof](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) that GitHub built it from this code:
 
 ```powershell
-gh attestation verify Decky-Setup-1.0.0-beta.6.exe --repo veniplex/decky
+gh attestation verify Decky-Setup-1.0.0-beta.7.exe --repo veniplex/decky
 ```
 
 Smart App Control in Windows 11 blocks programs without a certificate, this one included.
