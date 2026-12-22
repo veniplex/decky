@@ -143,7 +143,18 @@ function writer(show, canLive = true) {
 // ---- The microphone in the text box. The box stays as it is: what is said goes in at the cursor after every pause, written down by the chosen model.
 
 let drop = null; // what ends it
-/** Writes down what is said, piece by piece. take gets each text, over is called when it is off and all is written. */
+/** Shows a text word by word, quickly, also a long one. The user can go on at once: hurry shows the rest. */
+async function typed(text, take) {
+  const words = text.match(/\S+\s*/g) || [], step = Math.ceil(words.length / 30), rest = matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : words;
+  let over = false;
+  const all = hurry = () => { if (!over) { over = true; take(text); } };
+  for (let i = step; i < rest.length && !over; i += step) { take(words.slice(0, i).join('').trimEnd()); await new Promise(done => setTimeout(done, 30)); }
+  all();
+}
+export let hurry = () => {};
+/** How long it has to be quiet until a recording is sent. The longer somebody talks without a break, the shorter a gap is enough, so the text does not wait for the end. */
+const gap = turn => { const long = (turn?.pieces.length || 0) * PIECE; return long < 6000 ? 700 : long < 15000 ? 350 : 150; };
+/** Writes down what is said. take gets the text of a turn again whenever more of it is shown, over is called when it is off and all is written. */
 export async function dictate(take, over) {
   if (!speechReady() || S.voice) return;
   if (S.mic) return dropMic(); // the button ends it too
@@ -152,7 +163,7 @@ export async function dictate(take, over) {
   let close = null, turn = null, quiet = Date.now(), done = Promise.resolve();
   const ended = now => { // the texts go in in the order they were said
     const text = writes.end(now).catch(e => { toast(problemOf(e)); });
-    done = done.then(async () => { const said = await text; if (said) take(said); });
+    done = done.then(async () => { const said = await text; if (said) await typed(said, part => take(part, now)); });
   };
   drop = () => { close?.(); if (turn) ended(turn); turn = null; writes.close(); done.then(over); };
   render();
@@ -160,7 +171,7 @@ export async function dictate(take, over) {
     close = await openMic((piece, level) => {
       if (!on()) return;
       showLevel(level);
-      const what = hear(level, 1000);
+      const what = hear(level, gap(turn));
       if (turn) { writes.add(turn, piece); if (what === 'end') { const now = turn; turn = null; ended(now); } return; }
       before.push(piece);
       if (before.length > 12) before.shift();

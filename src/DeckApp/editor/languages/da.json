@@ -982,7 +982,7 @@
   "Schnell": "Hurtigt",
   "Sehr schnell": "Meget hurtigt",
   "Token: {0} Eingabe, {1} Ausgabe": "Tokens: {0} ind, {1} ud",
-  "Token": "Tokens",
+  "Token:": "Tokens:",
   "Vorschläge im Chat": "Forslag i chatten",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Tre ideer til, hvad du kan sige til {0} som det næste. Hver gang der laves nye, koster det et par tokens.",
   "Token-Verbrauch anzeigen": "Vis tokenforbrug",

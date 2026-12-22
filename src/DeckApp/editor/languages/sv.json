@@ -982,7 +982,7 @@
   "Schnell": "Snabbt",
   "Sehr schnell": "Mycket snabbt",
   "Token: {0} Eingabe, {1} Ausgabe": "Token: {0} in, {1} ut",
-  "Token": "Token",
+  "Token:": "Token:",
   "Vorschläge im Chat": "Förslag i chatten",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Tre idéer om vad du kan säga till {0} härnäst. Varje ny omgång kostar några token.",
   "Token-Verbrauch anzeigen": "Visa tokenförbrukning",

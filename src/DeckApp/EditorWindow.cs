@@ -284,7 +284,7 @@ sealed class EditorWindow : OwnFrame
                 case "talk": Conversations.Set(Conversations.One, message.Text); Answer(id, null); break;
                 case "aiState": Answer(id, await AiState(message.Provider!, message.Address, message.Key)); break;
                 case "speech": // a problem is an answer too, the page shows it where the user talks
-                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 32000.0:0.0} s gave {said.Length} characters"); _spent(Prices.Heard(Current.Settings.SpeechModel ?? "", sound.Length / 32000.0)); Answer(id, new { text = said }); }
+                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 48000.0:0.0} s gave {said.Length} characters"); _spent(Prices.Heard(Current.Settings.SpeechModel ?? "", sound.Length / 48000.0)); Answer(id, new { text = said }); }
                     catch (Exception problem) { Log.Write($"Speech failed: {problem.Message}"); Answer(id, new { error = Assistant.Explain(problem) }); }
                     break;
                 case "liveOpen": _spoken.Open(Current.Settings, message.On, message.Key); Answer(id, null); break;

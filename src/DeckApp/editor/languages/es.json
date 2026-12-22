@@ -982,7 +982,7 @@
   "Schnell": "Rápida",
   "Sehr schnell": "Muy rápida",
   "Token: {0} Eingabe, {1} Ausgabe": "Tokens: {0} de entrada, {1} de salida",
-  "Token": "Tokens",
+  "Token:": "Tokens:",
   "Vorschläge im Chat": "Sugerencias en el chat",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Tres ideas de lo que puedes decirle a {0} a continuación. Cada nueva tanda cuesta unos pocos tokens.",
   "Token-Verbrauch anzeigen": "Mostrar el consumo de tokens",

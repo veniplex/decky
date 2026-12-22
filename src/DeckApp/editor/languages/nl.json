@@ -982,7 +982,7 @@
   "Schnell": "Snel",
   "Sehr schnell": "Heel snel",
   "Token: {0} Eingabe, {1} Ausgabe": "Tokens: {0} invoer, {1} uitvoer",
-  "Token": "Tokens",
+  "Token:": "Tokens:",
   "Vorschläge im Chat": "Suggesties in de chat",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Drie ideeën voor wat je {0} hierna kunt zeggen. Elke nieuwe reeks kost een paar tokens.",
   "Token-Verbrauch anzeigen": "Tokenverbruik tonen",

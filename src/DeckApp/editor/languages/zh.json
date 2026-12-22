@@ -982,7 +982,7 @@
   "Schnell": "快",
   "Sehr schnell": "很快",
   "Token: {0} Eingabe, {1} Ausgabe": "Token：输入 {0}，输出 {1}",
-  "Token": "Token",
+  "Token:": "Token：",
   "Vorschläge im Chat": "聊天中的建议",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "三个接下来可以对 {0} 说的想法。每次生成新建议都会消耗少量 Token。",
   "Token-Verbrauch anzeigen": "显示 Token 用量",

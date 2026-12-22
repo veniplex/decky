@@ -982,7 +982,7 @@
   "Schnell": "Nopea",
   "Sehr schnell": "Erittäin nopea",
   "Token: {0} Eingabe, {1} Ausgabe": "Tokenit: {0} syöte, {1} tuloste",
-  "Token": "Tokenit",
+  "Token:": "Tokenit:",
   "Vorschläge im Chat": "Ehdotukset keskustelussa",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Kolme ideaa siitä, mitä voit seuraavaksi sanoa: {0}. Jokainen uusi sarja maksaa muutaman tokenin.",
   "Token-Verbrauch anzeigen": "Näytä tokenien kulutus",

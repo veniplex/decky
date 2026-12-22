@@ -982,7 +982,7 @@
   "Schnell": "Veloce",
   "Sehr schnell": "Molto veloce",
   "Token: {0} Eingabe, {1} Ausgabe": "Token: {0} in ingresso, {1} in uscita",
-  "Token": "Token",
+  "Token:": "Token:",
   "Vorschläge im Chat": "Suggerimenti nella chat",
   "Drei Ideen, was du {0} als Nächstes sagen kannst. Jedes Mal, wenn neue entstehen, kostet das ein paar Token.": "Tre idee su cosa dire a {0} dopo. Ogni nuova serie costa qualche token.",
   "Token-Verbrauch anzeigen": "Mostra i token usati",
