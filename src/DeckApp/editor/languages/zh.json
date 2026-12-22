@@ -921,6 +921,8 @@
   "Geht mit jedem Dienst, der Sprache wie OpenAI aufschreibt, auch mit einem auf deinem PC.": "适用于所有像 OpenAI 那样把语音转成文字的服务，也包括你电脑上的服务。",
   "Gerade jetzt": "现在",
   "Gesprochenes sofort abschicken": "说完立即发送",
+  "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "费用根据令牌和标价估算，服务商的账单可能有所不同。",
+  "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "部分模型缺少价格，未计入。",
   "Mitschreiben im Sprachmodus": "语音模式下的转写",
   "Wie das Modell für Sprache": "与语音模型相同",
   "Modell für die Stimme": "声音的模型",

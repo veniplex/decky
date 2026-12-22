@@ -65,7 +65,7 @@ An AI writes the same code as the user, in one of two ways. Both are off until t
   `Chat.cs` speaks the three formats: Anthropic Messages, OpenAI Responses and Chat Completions for Google and any other
   service. With `aiAsk` it only offers a change and waits for a yes (a button, or the tool `accept_change` when the user says it), otherwise it makes the change at once, as one step to undo. Both show a preview in the chat (`editor/previews.js`). Reading a file, address or program needs the user's permission each time,
   and the setup and everything read goes to the provider. Keys belong to their provider or address and are never sent
-  elsewhere. What was said at every place is kept in `talks.json`. After a restart the AI gets it as text with the next wish.
+  elsewhere. What was said at every place is kept in `talks.json`. After a restart the AI gets it as text with the next wish. The tokens and the estimated dollars of the conversation are kept in `tokens.json`; `Prices.cs` takes the prices from the list of LiteLLM and keeps them in `prices.json` for a week.
 - **Talking:** `editor/speech.js` records with the microphone button, or in voice mode until the user pauses. `Speech.cs` has the recording written down by a second provider
   (OpenAI, Groq, Google or any service with `audio/transcriptions`). The answer is read by a voice of Windows or OpenAI. Nothing is recorded outside of that, and recordings are not kept.
 - **Over MCP:** other AI programs connect to `http://localhost:47615/mcp` with the access key as bearer token

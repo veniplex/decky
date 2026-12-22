@@ -921,6 +921,8 @@
   "Geht mit jedem Dienst, der Sprache wie OpenAI aufschreibt, auch mit einem auf deinem PC.": "Fungerer med alle tjenester som skriver ned tale slik OpenAI gjør, også med en på PC-en din.",
   "Gerade jetzt": "Akkurat nå",
   "Gesprochenes sofort abschicken": "Send det som blir sagt med en gang",
+  "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "Kostnadene er anslått ut fra tokens og listeprisene. Regningen fra leverandøren kan avvike.",
+  "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "Prisen mangler for noen modeller, de er ikke telt med.",
   "Mitschreiben im Sprachmodus": "Skrive med i talemodus",
   "Wie das Modell für Sprache": "Som modellen for tale",
   "Modell für die Stimme": "Modell for stemmen",

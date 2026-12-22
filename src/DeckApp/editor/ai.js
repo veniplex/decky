@@ -213,12 +213,15 @@ export function spent({ used }) {
 }
 let counting = null; // the numbers that run up right now
 const withIdeas = () => S.config.settings.aiIdeas ?? true, withTokens = () => S.config.settings.aiTokens ?? true;
-/** Under the text box: the tokens of this conversation. */
+/** Under the text box: the tokens of this conversation and about what it cost, see Prices.cs. */
 function tokenLine() {
-  const [input = 0, cached = 0, output = 0] = S.used || [], number = n => n.toLocaleString(language), shown = counting?.now || [input, output];
-  const told = t`Token: ${number(input)} Eingabe, ${number(output)} Ausgabe`;
-  return h('p', { class: 'tokens', key: 'tokens', role: 'img', 'aria-label': told, 'data-tip': [told + '.', cached > 0 && t`${number(cached)} Eingabe-Token wurden gecached.`].filter(Boolean).join(' ') }, t('Token'), icon('sent'), h('b', {}, number(shown[0])), icon('received'), h('b', {}, number(shown[1])));
+  const [input = 0, cached = 0, output = 0, dollars = 0, missing = 0] = S.used || [], number = n => n.toLocaleString(language), shown = counting?.now || [input, output];
+  const cost = dollars > 0 && (dollars < 0.001 ? '< ' + usd(0.001, 3) : usd(dollars, dollars < 1 ? 3 : 2));
+  const told = t`Token: ${number(input)} Eingabe, ${number(output)} Ausgabe` + (cost ? `, ≈ ${cost}` : '');
+  return h('p', { class: 'tokens', key: 'tokens', role: 'img', 'aria-label': told, 'data-tip': [told + '.', cached > 0 && t`${number(cached)} Eingabe-Token wurden gecached.`, cost && t('Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.'), missing > 0 && t('Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.')].filter(Boolean).join(' ') },
+    t('Token'), icon('sent'), h('b', {}, number(shown[0])), icon('received'), h('b', {}, number(shown[1])), cost && h('span', { class: 'cost' }, '≈ ' + cost));
 }
+const usd = (n, digits) => n.toLocaleString(language, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: digits });
 const LONG = 900, later = []; // every mood stays long enough to be seen, the next ones wait
 let ticking = 0, glad = null, pop = null;
 const turn = (mood, detail = '', lines = 0) => { S.work = { mood, detail, lines, since: Date.now() }; };
