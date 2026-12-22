@@ -216,10 +216,10 @@ const withIdeas = () => S.config.settings.aiIdeas ?? true, withTokens = () => S.
 /** Under the text box: the tokens of this conversation and about what it cost, see Prices.cs. */
 function tokenLine() {
   const [input = 0, cached = 0, output = 0, dollars = 0, missing = 0] = S.used || [], number = n => n.toLocaleString(language), shown = counting?.now || [input, output];
-  const cost = dollars > 0 && (dollars < 0.001 ? '< ' + usd(0.001, 3) : usd(dollars, dollars < 1 ? 3 : 2));
-  const told = t`Token: ${number(input)} Eingabe, ${number(output)} Ausgabe` + (cost ? `, ≈ ${cost}` : '');
-  return h('p', { class: 'tokens', key: 'tokens', role: 'img', 'aria-label': told, 'data-tip': [told + '.', cached > 0 && t`${number(cached)} Eingabe-Token wurden gecached.`, cost && t('Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.'), missing > 0 && t('Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.')].filter(Boolean).join(' ') },
-    t('Token'), icon('sent'), h('b', {}, number(shown[0])), icon('received'), h('b', {}, number(shown[1])), cost && h('span', { class: 'cost' }, '≈ ' + cost));
+  const cost = dollars > 0 ? (dollars < 0.001 ? '< ' + usd(0.001, 3) : usd(dollars, dollars < 1 ? 3 : 2)) : !input && !output && !missing && usd(0, 2); // there from the start, so nothing jumps
+  const told = t`Token: ${number(input)} Eingabe, ${number(output)} Ausgabe` + (cost ? `, ${dollars > 0 ? '≈ ' : ''}${cost}` : '');
+  return h('p', { class: 'tokens', key: 'tokens', role: 'img', 'aria-label': told, 'data-tip': [told + '.', cached > 0 && t`${number(cached)} Eingabe-Token wurden gecached.`, dollars > 0 && t('Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.'), missing > 0 && t('Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.')].filter(Boolean).join(' ') },
+    t('Token:'), icon('sent'), h('b', {}, number(shown[0])), icon('received'), h('b', {}, number(shown[1])), cost && h('span', { class: 'cost' }, (dollars > 0 ? '≈ ' : '') + cost));
 }
 const usd = (n, digits) => n.toLocaleString(language, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: digits });
 const LONG = 900, later = []; // every mood stays long enough to be seen, the next ones wait
@@ -300,14 +300,20 @@ function modePick() {
       h('option', { value: 'ask', 'data-image': ICONS.ask, 'data-note': t('Du siehst erst eine Vorschau und entscheidest.') }, t('Fragen')),
       h('option', { value: 'auto', 'data-image': ICONS.bolt, 'data-note': t`${NAME} setzt es gleich um. Rückgängig geht immer.` }, t('Auto'))));
 }
-/** What was said goes into the box at the cursor. */
-function heard(text) {
-  const mine = talk(), box = sideDoc()?.getElementById('wish');
-  if (!box) { mine.wish = [mine.wish.trim(), text].filter(Boolean).join(' '); return render(); }
-  const { value, selectionStart: from, selectionEnd: to } = box, before = value.slice(0, from), after = value.slice(to);
-  const piece = (before && !/\s$/.test(before) ? ' ' : '') + text + (after && !/^\s/.test(after) ? ' ' : '');
-  box.value = mine.wish = before + piece + after; grow(box);
-  box.setSelectionRange(from + piece.length, from + piece.length);
+/** What was said goes into the box at the cursor. More of the same turn takes the place of what is there of it, unless the user changed that. */
+function heard(text, turn) {
+  const mine = talk(), box = sideDoc()?.getElementById('wish'), value = box ? box.value : mine.wish;
+  let from = box ? box.selectionStart : value.length, to = box ? box.selectionEnd : from;
+  if (turn.put) {
+    from = value.startsWith(turn.put, turn.at) ? turn.at : value.indexOf(turn.put);
+    if (from < 0) return;
+    to = from + turn.put.length;
+  }
+  const before = value.slice(0, from), after = value.slice(to), piece = text && (before && !/\s$/.test(before) ? ' ' : '') + text + (after && !/^\s/.test(after) ? ' ' : '');
+  const moved = at => !turn.put || at >= to ? Math.max(at, to) + piece.length - (to - from) : Math.min(at, from + piece.length), cursor = box && [moved(box.selectionStart), moved(box.selectionEnd)];
+  Object.assign(turn, { put: piece, at: from });
+  mine.wish = before + piece + after;
+  if (box) { box.value = mine.wish; grow(box); box.setSelectionRange(...cursor); }
   render();
 }
 /** The microphone is off and everything is written: it is sent now, if the user wants that. */
@@ -467,7 +473,7 @@ export function speechFields() {
       pickField(t('Sprache beim Reden'), s.speechLanguage || '', [['', t`Wie die App (${LANGUAGES[language]})`], ...Object.entries(LANGUAGES)], chooseLanguage),
       switchField(t('Gesprochenes sofort abschicken'), !!s.speechSend, on => setting(x => { x.speechSend = on; })),
       voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved),
-      s.speechProvider === 'openai' && pickField(t('Mitschreiben im Sprachmodus'), s.speechLive || '', [['', EARS], ['same', t('Wie das Modell für Sprache')], ...offered(m => /transcribe|whisper/i.test(m) && !/diarize/i.test(m), EARS, s.speechLive)], v => setting(x => { x.speechLive = v || undefined; })),
+      s.speechProvider === 'openai' && pickField(t('Mitschreiben beim Sprechen'), s.speechLive || '', [['', EARS], ['same', t('Wie das Modell für Sprache')], ...offered(m => /transcribe|whisper/i.test(m) && !/diarize/i.test(m), EARS, s.speechLive)], v => setting(x => { x.speechLive = v || undefined; })),
       (s.speechVoice || '').startsWith('openai:') && pickField(t('Modell für die Stimme'), s.speechMouth || '', [['', MOUTH], ...offered(m => /tts|realtime/i.test(m) && !/transcribe|whisper/i.test(m), MOUTH, s.speechMouth)], v => setting(x => { x.speechMouth = v || undefined; }))]];
 }
 /** The standard models of voice mode, the same as Live.Ears and Live.Mouth. */

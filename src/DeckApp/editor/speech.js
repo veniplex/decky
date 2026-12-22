@@ -95,17 +95,17 @@ function showLevel(level) {
 const problemOf = e => e.name === 'NotAllowedError' ? t('Windows lässt die App nicht ans Mikrofon. Erlaub es in den Windows-Einstellungen unter Datenschutz, Mikrofon.')
   : e.name === 'NotFoundError' ? t('Es ist kein Mikrofon da.') : e.name === 'NotReadableError' ? t('Das Mikrofon lässt sich gerade nicht benutzen, vielleicht hat es ein anderes Programm.') : e.message;
 
-// ---- Writing down what is said. In voice mode OpenAI does it while the user speaks, otherwise the chosen model gets every turn as a recording once it is over.
+// ---- Writing down what is said. OpenAI does it while the user speaks, any other model gets every turn as a recording once it is over.
 
 let ears = null, mouth = null; // what hears the lines of the app, see Live.cs
 export const heardLive = message => ears?.hear(message);
 export const voiceLive = message => mouth?.hear(message);
 
 /** Writes down one turn after the other. show is called with the turn whenever there is more of its text. The lines have to be open.
- *  canLive: the turns may go over the live line, which writes faster but costs about four times what the chosen model does. */
-function writer(show, canLive = true) {
+ *  The live line writes at once but costs about four times what a recording does, so the user can choose. */
+function writer(show) {
   const turns = [];
-  let live = canLive && S.config.settings.speechProvider === 'openai' && S.config.settings.speechLive !== 'same';
+  let live = S.config.settings.speechProvider === 'openai' && S.config.settings.speechLive !== 'same';
   const mine = {
     get live() { return live; },
     begin(pieces) {
@@ -140,27 +140,30 @@ function writer(show, canLive = true) {
   return ears = mine;
 }
 
-// ---- The microphone in the text box. The box stays as it is: what is said goes in at the cursor after every pause, written down by the chosen model.
+// ---- The microphone in the text box. The box stays as it is: what is said goes in at the cursor, over the live line word by word, otherwise after every pause.
 
 let drop = null; // what ends it
-/** Writes down what is said, piece by piece. take gets each text, over is called when it is off and all is written. */
+/** How long it has to be quiet until a recording is sent. The longer somebody talks without a break, the shorter a gap is enough, so the text does not wait for the end. */
+const gap = turn => { const long = (turn?.pieces.length || 0) * PIECE; return long < 6000 ? 700 : long < 15000 ? 350 : 150; };
+/** Writes down what is said. take gets the text of a turn again whenever there is more of it, over is called when it is off and all is written. */
 export async function dictate(take, over) {
   if (!speechReady() || S.voice) return;
   if (S.mic) return dropMic(); // the button ends it too
   mouth?.close(); levels.length = 0;
-  const mine = S.mic = {}, on = () => S.mic === mine, hear = listener(), writes = writer(() => {}, false), before = [];
+  const mine = S.mic = {}, on = () => S.mic === mine, hear = listener(), writes = writer(turn => take(turn.text, turn)), before = [];
   let close = null, turn = null, quiet = Date.now(), done = Promise.resolve();
   const ended = now => { // the texts go in in the order they were said
     const text = writes.end(now).catch(e => { toast(problemOf(e)); });
-    done = done.then(async () => { const said = await text; if (said) take(said); });
+    done = done.then(async () => { const said = await text; if (said || now.put) take(said || '', now); });
   };
-  drop = () => { close?.(); if (turn) ended(turn); turn = null; writes.close(); done.then(over); };
+  drop = () => { close?.(); if (turn) ended(turn); turn = null; done.then(() => { if (ears === writes) { writes.close(); call('liveClose'); } over(); }); };
   render();
   try {
+    if (writes.live) call('liveOpen', { on: true });
     close = await openMic((piece, level) => {
       if (!on()) return;
       showLevel(level);
-      const what = hear(level, 1000);
+      const what = hear(level, writes.live ? 1000 : gap(turn));
       if (turn) { writes.add(turn, piece); if (what === 'end') { const now = turn; turn = null; ended(now); } return; }
       before.push(piece);
       if (before.length > 12) before.shift();
