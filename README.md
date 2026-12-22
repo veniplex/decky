@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1c1a22" alt="License"></a>
 </p>
 
-You bought fifteen very nice buttons. Then you met the software for them.
+You bought some very nice buttons. Then you met the software for them.
 
 This is the other software. It puts things on your Stream Deck, it does things when you press them, and then it leaves you alone. Revolutionary, we know.
 
@@ -21,7 +21,7 @@ This is the other software. It puts things on your Stream Deck, it does things w
 
 - **An account.** You want to mute your microphone, not start a relationship.
 - **A store.** The keys are just there. All of them. The clock is free. Imagine.
-- **A plugin for everything, each with its own little browser.** Fifteen buttons should not need more memory than the game you bought them for.
+- **A plugin for everything, each with its own little browser.** A few buttons should not need more memory than the game you bought them for.
 - **A setup the size of a movie.** Ours is 5 MB. Most of that is buddies.
 - **Telemetry.** We have no idea what you do. Please don't tell us.
 
@@ -33,7 +33,7 @@ This is the other software. It puts things on your Stream Deck, it does things w
 - **Sensors.** Load, temperatures, fans, memory, disks, network and ping. Without a second program.
 - **Pages that switch themselves.** One for a game, one for work, one for the locked PC. You set it once and never press "next page" again.
 - **Discord, media, volume, weather, timers, programs, websites, hotkeys.** The usual. It just works, which is less usual.
-- **Press, double press and hold.** One key, three jobs. Fifteen keys, forty-five jobs. You're welcome.
+- **Press, double press and hold.** One key, three jobs. Do the math for your deck. You're welcome.
 - **Three designs.** Change one setting and the whole deck looks different.
 - **Keys from code.** A key is a bit of JavaScript in a sandbox. You can open every one of them and see how it is made, or [let the AI write yours](#build-the-key-nobody-built).
 - **[Eleven languages](#languages)**, light and dark, and an undo button that undoes.
