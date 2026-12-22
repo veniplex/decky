@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 All versions before 1.0.0 are betas. 1.0.0 comes when Decky also runs on macOS and Linux and more models of the Stream Deck are tested.
 
+## 1.0.0-beta.5
+
+Faster dictation, and the model to pick in the chat. See the [release notes](docs/release/1.0.0-beta.5.md).
+
 ## 1.0.0-beta.4
 
 A smoother update window, in the language of Decky. See the [release notes](docs/release/1.0.0-beta.4.md).

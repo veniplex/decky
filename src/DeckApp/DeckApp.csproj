@@ -9,7 +9,7 @@
     <AssemblyName>Decky</AssemblyName>
     <RootNamespace>DeckApp</RootNamespace>
     <!-- Compared with the newest release on GitHub, see AppUpdate. -->
-    <Version>1.0.0-beta.4</Version>
+    <Version>1.0.0-beta.5</Version>
     <AssemblyTitle>Decky</AssemblyTitle>
     <Product>Decky</Product>
     <Description>Decky</Description>
