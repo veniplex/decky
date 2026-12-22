@@ -333,19 +333,19 @@ export function chatPanel() {
 const busy = () => !!S.thinking;
 /** The box for the wish grows with its text, up to a limit. */
 export function grow(box = sideDoc()?.getElementById('wish')) { if (!box) return; box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 220) + 'px'; }
-/** Three ideas the AI thinks of: at first for what is there, after every answer for how the conversation can go on. null while they are being thought of.
- *  Only going somewhere else costs nothing: there, and without an AI, they are the built-in ones. */
+/** Three ideas the AI thinks of for the place the user is at. null while they are being thought of.
+ *  Every place keeps its own until it changes, or until an answer came there. Without an AI they are the built-in ones. */
 function liveIdeas(where, talk) {
-  const at = talk.log.filter(e => !e.error && !e.ask).length;
-  if (talk.ideasAt === at ? talk.ideasOn !== where.id : at > 0 && lastAt && lastAt !== where.id) return ideas(where);
-  if (!S.aiState || S.aiState.loading) return talk.ideasAt === at ? talk.ideas ?? null : null;
+  if (!S.aiState || S.aiState.loading) return talk.ideasBy?.[where.id]?.ideas ?? null;
   if (!S.aiState?.ready || !S.config.settings.aiModel) return ideas(where);
-  if (talk.ideasAt !== at) {
-    Object.assign(talk, { ideasAt: at, ideasOn: where.id, ideas: null });
-    const give = list => { if (talk.ideasAt === at) { talk.ideas = list?.length ? list : ideas(where); render(); } };
-    call('aiIdeas', { when: where.kind, text: where.name, code: where.kind === 'page' ? '' : now() }).then(give, () => give());
+  const at = talk.log.filter(e => !e.error && !e.ask).length, code = where.kind === 'page' ? '' : now(), kept = (talk.ideasBy ||= {})[where.id];
+  const state = kept && code && unsaved() ? kept.state : code || JSON.stringify(page()); // not at every letter that is typed
+  if (!kept || kept.state !== state || kept.at !== at && lastAt === where.id) {
+    const mine = talk.ideasBy[where.id] = { state, at, ideas: null };
+    const give = list => { if (talk.ideasBy[where.id] === mine) { mine.ideas = list?.length ? list : ideas(where); render(); } };
+    call('aiIdeas', { when: where.kind, text: where.name, code }).then(give, () => give());
   }
-  return talk.ideas ?? null;
+  return talk.ideasBy[where.id].ideas;
 }
 /** Scrolls to the newest entry after something was added. What grows later is followed too, unless the user scrolled up to read. */
 let shown = '', height = 0;
