@@ -89,6 +89,7 @@ function showLevel(level) {
   if (levels.length > 48) levels.shift();
   const doc = sideDoc();
   if (!doc) return;
+  doc.querySelector('.mics .mic.on')?.style.setProperty('--level', Math.min(1, level * 7).toFixed(2));
   doc.querySelectorAll('.wave i').forEach((bar, i, all) => { bar.style.height = `${3 + Math.round((levels[levels.length - all.length + i] || 0) * (all.length > 30 ? 25 : 17))}px`; });
 }
 const problemOf = e => e.name === 'NotAllowedError' ? t('Windows lässt die App nicht ans Mikrofon. Erlaub es in den Windows-Einstellungen unter Datenschutz, Mikrofon.')
@@ -139,47 +140,38 @@ function writer(show, canLive = true) {
   return ears = mine;
 }
 
-// ---- The microphone in the text box
+// ---- The microphone in the text box. The box stays as it is: what is said goes in at the cursor after every pause, written down by the chosen model.
 
-let finish = null, drop = null; // what its buttons do
-/** Writes down what is said. take gets the text. */
-export async function dictate(take) {
-  if (!speechReady() || S.mic || S.voice) return;
-  mouth?.close();
-  const mine = S.mic = { state: 'record', text: '' }, on = () => S.mic === mine, pieces = [], hear = listener();
-  let close = null, spoke = false, peak = 0, turn = null;
-  render(); levels.length = 0;
-  const writes = writer(now => { mine.text = now.text; if (on()) render(); }, false), over = new Promise(done => { finish = done; });
-  drop = () => { close?.(); finish?.(); writes.close(); call('liveClose'); };
+let drop = null; // what ends it
+/** Writes down what is said, piece by piece. take gets each text, over is called when it is off and all is written. */
+export async function dictate(take, over) {
+  if (!speechReady() || S.voice) return;
+  if (S.mic) return dropMic(); // the button ends it too
+  mouth?.close(); levels.length = 0;
+  const mine = S.mic = {}, on = () => S.mic === mine, hear = listener(), writes = writer(() => {}, false), before = [];
+  let close = null, turn = null, quiet = Date.now(), done = Promise.resolve();
+  const ended = now => { // the texts go in in the order they were said
+    const text = writes.end(now).catch(e => { toast(problemOf(e)); });
+    done = done.then(async () => { const said = await text; if (said) take(said); });
+  };
+  drop = () => { close?.(); if (turn) ended(turn); turn = null; writes.close(); done.then(over); };
+  render();
   try {
-    call('liveOpen', { on: writes.live });
     close = await openMic((piece, level) => {
-      showLevel(level); peak = Math.max(peak, level);
-      if (hear(level, 1000) === 'begin') spoke = true;
-      if (turn) return writes.add(turn, piece);
-      pieces.push(piece);
-      if (spoke) turn = writes.begin(pieces.slice(-12)); else if (pieces.length > 6000) finish?.();
+      if (!on()) return;
+      showLevel(level);
+      const what = hear(level, 1000);
+      if (turn) { writes.add(turn, piece); if (what === 'end') { const now = turn; turn = null; ended(now); } return; }
+      before.push(piece);
+      if (before.length > 12) before.shift();
+      if (what === 'begin') { turn = writes.begin(before); before.length = 0; quiet = Date.now(); }
+      else if (Date.now() - quiet > 60000) dropMic();
     });
-    if (!on()) return close();
-    await over;
-    close();
-    if (!on()) return;
-    if (!turn && peak > 0.0005) turn = writes.begin(pieces); // what the user ends by hand is always written down, as long as the microphone gave a sound at all
-    if (!turn) { dropMic(); return toast(t('Ich habe nichts gehört.'), true); }
-    mine.state = 'write'; render();
-    const text = await writes.end(turn);
-    if (!on()) return;
-    dropMic();
-    if (text) take(text); else toast(t('Ich habe nichts verstanden.'), true);
+    if (!on()) close();
   } catch (e) { close?.(); if (on()) { dropMic(); toast(problemOf(e)); } }
 }
-export function dropMic() { if (!S.mic) return; S.mic = null; drop?.(); drop = finish = null; render(); }
+export function dropMic() { if (!S.mic) return; S.mic = null; drop?.(); drop = null; render(); }
 const waves = count => h('span', { class: 'wave', 'aria-hidden': 'true' }, Array.from({ length: count }, (_, i) => h('i', { key: i })));
-/** Takes the place of the text box while the microphone is on. */
-export const micBar = () => [iconButton('close', t('Abbrechen'), dropMic, 'x', { key: 'drop' }),
-  h('div', { class: 'micbar', role: 'status', 'aria-label': S.mic.state === 'write' ? undefined : t('Nimmt auf'), key: 'bar' }, S.mic.state === 'write' ? [h('span', { class: 'spinner' }), t('Schreibt mit …')]
-    : S.mic.text ? [waves(8), h('span', { class: 'tail' }, h('bdi', {}, S.mic.text))] : waves(36)),
-  iconButton('check', t('Fertig'), () => finish?.(), 'round main', { key: 'ok', disabled: S.mic.state === 'write' })];
 
 // ---- The voice of Decky
 
@@ -430,7 +422,7 @@ export function voicePanel(stop) {
     iconButton('close', t('Beenden'), () => { if (asks) stop(); endTalk(); }, 'round main', { key: 'end' }));
 }
 /** Nothing listens or talks once the chat is out of sight. */
-export function checkTalk() { if (S.voice && !sideDoc()?.querySelector('.talking')) endTalk(); if (S.mic && !sideDoc()?.querySelector('.micbar')) dropMic(); }
+export function checkTalk() { if (S.voice && !sideDoc()?.querySelector('.talking')) endTalk(); if (S.mic && !sideDoc()?.querySelector('.mic.on')) dropMic(); }
 /** Ends both, for a window that closes. */
 export const quiet = () => { endTalk(); dropMic(); };
 

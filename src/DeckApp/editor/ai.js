@@ -8,7 +8,7 @@ import { present, toBuild, letGo } from './pilot.js';
 import { openLast, openChat, fold, mayFold, placeName } from './decky.js';
 import { preview, viewOf } from './previews.js';
 import { buddy } from './buddy.js';
-import { readAlong, dictate, micBar, micPick, talkTo, voicePanel, speechReady, canTalk, chooseLanguage, voiceField } from './speech.js';
+import { readAlong, dictate, micPick, talkTo, voicePanel, speechReady, canTalk, chooseLanguage, voiceField } from './speech.js';
 
 // ---- Decky, the helper of the whole app. It knows where the user is: at a key or an action in the editor, or at a page of the deck.
 // There is one conversation, S.decky = { log, wish }, wherever the user goes. The app keeps the log, so it is still there after a restart. An entry of the log is { me, on }, { text }, { error } or { ask }.
@@ -300,14 +300,18 @@ function modePick() {
       h('option', { value: 'ask', 'data-image': ICONS.ask, 'data-note': t('Du siehst erst eine Vorschau und entscheidest.') }, t('Fragen')),
       h('option', { value: 'auto', 'data-image': ICONS.bolt, 'data-note': t`${NAME} setzt es gleich um. Rückgängig geht immer.` }, t('Auto'))));
 }
-/** What was said goes into the box, or is sent at once. */
+/** What was said goes into the box at the cursor. */
 function heard(text) {
-  const mine = talk();
-  mine.wish = [mine.wish.trim(), text].filter(Boolean).join(' ');
+  const mine = talk(), box = sideDoc()?.getElementById('wish');
+  if (!box) { mine.wish = [mine.wish.trim(), text].filter(Boolean).join(' '); return render(); }
+  const { value, selectionStart: from, selectionEnd: to } = box, before = value.slice(0, from), after = value.slice(to);
+  const piece = (before && !/\s$/.test(before) ? ' ' : '') + text + (after && !/^\s/.test(after) ? ' ' : '');
+  box.value = mine.wish = before + piece + after; grow(box);
+  box.setSelectionRange(from + piece.length, from + piece.length);
   render();
-  if (S.config.settings.speechSend && !S.thinking) return ask(mine.wish);
-  setTimeout(() => { const box = sideDoc()?.getElementById('wish'); if (!box) return; box.value = mine.wish; grow(box); box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
 }
+/** The microphone is off and everything is written: it is sent now, if the user wants that. */
+const saidAll = () => { const mine = talk(); if (S.config.settings.speechSend && !S.thinking && mine.wish.trim()) ask(mine.wish); };
 
 /** The chat with Decky, which fills its window. */
 export function chatPanel() {
@@ -328,8 +332,8 @@ export function chatPanel() {
       log.length > 0 && suggested('in')),
     !log.length && suggested(),
     h('div', { class: 'saytop', key: 'top' }, modePick(), log.length > 0 && !works && !S.voice && h('button', { class: 'restart', key: 'restart', onClick: forget }, icon('restart'), t('Neu anfangen'))),
-    S.voice ? voicePanel(stop) : h('div', { class: 'say', key: 'say' }, S.mic ? micBar() : [h('div', { class: cx('saybox', speechReady() && 'hears'), key: 'box' }, h('textarea', { id: 'wish', rows: 1, 'aria-label': t('Dein Wunsch'), 'data-tip': byEnter ? t('Enter schickt ab, Umschalt+Enter macht eine neue Zeile') : t('Strg+Enter schickt ab'), placeholder: log.length ? t('Was soll anders sein?') : t('Beschreib es einfach'), value: wish, onInput: e => { const was = !mine.wish.trim(); mine.wish = e.target.value; grow(e.target); if (was === !!mine.wish.trim()) render(); }, onKeyDown: e => { if (e.key === 'Enter' && !e.isComposing && (e.ctrlKey || byEnter && !e.shiftKey)) { e.preventDefault(); ask(mine.wish); } } }),
-        speechReady() && h('span', { class: 'mics', key: 'mics' }, iconButton('mic', t('Sprechen statt tippen'), () => dictate(heard), 'x mic'), micPick())),
+    S.voice ? voicePanel(stop) : h('div', { class: 'say', key: 'say' }, [h('div', { class: cx('saybox', speechReady() && 'hears'), key: 'box' }, h('textarea', { id: 'wish', rows: 1, 'aria-label': t('Dein Wunsch'), 'data-tip': byEnter ? t('Enter schickt ab, Umschalt+Enter macht eine neue Zeile') : t('Strg+Enter schickt ab'), placeholder: log.length ? t('Was soll anders sein?') : t('Beschreib es einfach'), value: wish, onInput: e => { const was = !mine.wish.trim(); mine.wish = e.target.value; grow(e.target); if (was === !!mine.wish.trim()) render(); }, onKeyDown: e => { if (e.key === 'Enter' && !e.isComposing && (e.ctrlKey || byEnter && !e.shiftKey)) { e.preventDefault(); ask(mine.wish); } } }),
+        speechReady() && h('span', { class: 'mics', key: 'mics' }, S.mic ? iconButton('mic', t('Diktat beenden'), () => dictate(), 'x mic on', { key: 'mic', 'aria-pressed': 'true' }) : iconButton('mic', t('Sprechen statt tippen'), () => dictate(heard, saidAll), 'x mic', { key: 'mic' }), micPick())),
       works ? iconButton('close', t('Abbrechen'), stop, 'round', { key: 'stop' }) : !wish.trim() && canTalk() ? iconButton('voice', t`Mit ${NAME} reden`, () => talkTo(ask, cut), 'round main', { key: 'voice' })
         : iconButton('send', t('Abschicken'), () => ask(mine.wish), 'round main', { key: 'send' })]), withTokens() && tokenLine()]);
 }
