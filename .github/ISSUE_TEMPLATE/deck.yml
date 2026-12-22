@@ -40,7 +40,7 @@ body:
     attributes: { label: USB id, description: "Only if it is not recognized: Device Manager → your deck → Details → Hardware Ids", placeholder: "VID_0FD9&PID_…" }
   - type: input
     id: version
-    attributes: { label: Version of the app, placeholder: 1.0.0-beta.5 }
+    attributes: { label: Version of the app, placeholder: 1.0.0-beta.6 }
     validations: { required: true }
   - type: input
     id: windows
