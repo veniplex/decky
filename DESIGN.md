@@ -25,7 +25,7 @@ Colors come only from the theme variables (`--violet`, `--ink`, `--quiet`, `--ca
 - **Filters**: `.chip`, the active one inverted (`.chip.on`).
 - **Switches**: `.per` (small, next to text) and `.switch` (settings).
 - **Menus**: `.menu` with `.row` items and `h4` group titles, right under the button that opens them, as wide as it.
-- **Dialogs**: `.scrim` + `.askbox` with `.askrow` buttons: cancel, the risky choice (`.del`), the main choice (`.main`).
+- **Dialogs**: `.scrim` + `.askbox` with `.askrow` buttons: cancel, the risky choice (`.del`), the main choice (`.main`). Work that takes a while lists its steps in `.steps`, done or now.
 - **Editor sheet** (actions and situations, `sheet.js`): one column of rows (`.sheet > .col`), no side panel. The bar holds back, name, undo, test and save, the tabs are centered at the top of the sheet. There is no cancel button, back asks when something is not saved.
 - **Rows**: `.steprow` with `.rowgrip`, `.ic`, `.rowbody` and the red bin. More fields go below in `.rowmore`, notes in `.rownote`. `.addrow` adds one and opens `.pickmenu` in its place.
 - **True or not**: `pill()` in `sheet.js` (`.holds`), green when it holds. Conditions in one `.cway.both` box must hold at the same time.

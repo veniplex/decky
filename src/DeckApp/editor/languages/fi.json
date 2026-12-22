@@ -674,7 +674,6 @@
   "Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.": "Päivityksiä ei voitu juuri nyt hakea. Yritä myöhemmin uudelleen.",
   "Nach Updates suchen": "Hae päivityksiä",
   "Suche …": "Tarkistetaan …",
-  "Update für {0} verfügbar. Du findest es unter dem Deck.": "Päivitys saatavilla: {0}. Löydät sen deckyn alta.",
   "Update verfügbar für {0}. Klick hier, um es anzusehen.": "Päivitys saatavilla: {0}. Katso se napsauttamalla tästä.",
   "Updates": "Päivitykset",
   "Beim Schließen weiterlaufen": "Jatka sulkemisen jälkeen",
@@ -1300,5 +1299,10 @@
   "Quellcode": "Lähdekoodi",
   "Decky deinstallieren": "Poista Deckyn asennus",
   "Update verfügbar": "Päivitys saatavilla",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} on täällä. Katso napsauttamalla tästä."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} on täällä. Katso napsauttamalla tästä.",
+  "Decky aktualisieren": "Päivitä Decky",
+  "Herunterladen": "Lataa",
+  "Herunterladen, {0} von {1} MB": "Lataa, {0} / {1} Mt",
+  "Herkunft prüfen": "Tarkista alkuperä",
+  "Release-Seite auf GitHub": "Julkaisusivu GitHubissa"
 }

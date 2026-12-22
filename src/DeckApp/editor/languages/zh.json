@@ -674,7 +674,6 @@
   "Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.": "目前无法检查更新。请稍后再试。",
   "Nach Updates suchen": "检查更新",
   "Suche …": "正在检查 …",
-  "Update für {0} verfügbar. Du findest es unter dem Deck.": "{0}有可用更新。你可以在 Deck 下方找到它。",
   "Update verfügbar für {0}. Klick hier, um es anzusehen.": "{0}有可用更新。点击此处查看。",
   "Updates": "更新",
   "Beim Schließen weiterlaufen": "关闭后继续运行",
@@ -1300,5 +1299,10 @@
   "Quellcode": "源代码",
   "Decky deinstallieren": "卸载 Decky",
   "Update verfügbar": "有可用更新",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} 来了。点击此处查看。"
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} 来了。点击此处查看。",
+  "Decky aktualisieren": "更新 Decky",
+  "Herunterladen": "下载",
+  "Herunterladen, {0} von {1} MB": "下载，{0} / {1} MB",
+  "Herkunft prüfen": "检查来源",
+  "Release-Seite auf GitHub": "GitHub 发布页面"
 }

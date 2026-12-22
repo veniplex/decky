@@ -674,7 +674,6 @@
   "Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.": "Impossible de chercher des mises à jour pour le moment. Réessaie plus tard.",
   "Nach Updates suchen": "Rechercher des mises à jour",
   "Suche …": "Vérification …",
-  "Update für {0} verfügbar. Du findest es unter dem Deck.": "Mise à jour disponible pour {0}. Tu la trouves sous le deck.",
   "Update verfügbar für {0}. Klick hier, um es anzusehen.": "Mise à jour disponible pour {0}. Clique ici pour la voir.",
   "Updates": "Mises à jour",
   "Beim Schließen weiterlaufen": "Continuer après la fermeture",
@@ -1300,5 +1299,10 @@
   "Quellcode": "Code source",
   "Decky deinstallieren": "Désinstaller Decky",
   "Update verfügbar": "Mise à jour disponible",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} est là. Clique ici pour y jeter un œil."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} est là. Clique ici pour y jeter un œil.",
+  "Decky aktualisieren": "Mettre à jour Decky",
+  "Herunterladen": "Télécharger",
+  "Herunterladen, {0} von {1} MB": "Télécharger, {0} sur {1} Mo",
+  "Herkunft prüfen": "Vérifier l’origine",
+  "Release-Seite auf GitHub": "Page de la version sur GitHub"
 }

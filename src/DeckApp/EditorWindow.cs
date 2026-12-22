@@ -257,7 +257,8 @@ sealed class EditorWindow : OwnFrame
                 case "stopElgato": foreach (var elgato in System.Diagnostics.Process.GetProcessesByName("StreamDeck")) using (elgato) { try { elgato.CloseMainWindow(); if (!elgato.WaitForExit(3000)) elgato.Kill(); } catch (Exception failure) { Log.Write($"Elgato: {failure.Message}"); } } Answer(id, null); break;
                 case "control": Answer(id, DeckRegistry.Simulated(_deck) ? "ok" : _engine?.Control ?? (DeckDevice.Connected().Exists(f => f.Serial == _deck) ? "busy" : "none")); break;
                 case "app": await AppUpdate.Check(message.On); Answer(id, AppUpdate.State()); break;
-                case "update": Answer(id, await AppUpdate.Install() ?? ""); SendApp(); break;
+                case "update": Answer(id, await AppUpdate.Install((step, done, total) => Send(new { type = "updating", step, done, total })) ?? ""); SendApp(); break;
+                case "updateStop": AppUpdate.Stop(); Answer(id, null); break;
                 case "uninstall": AppUpdate.Uninstall(); Answer(id, null); break;
                 case "appPage": if (Uri.TryCreate(message.Text, UriKind.Absolute, out var page) && page is { Scheme: "https", Host: "github.com" or "open-meteo.com" or "pawnio.eu" }) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page.ToString()) { UseShellExecute = true }); Answer(id, null); break;
                 case "helper": Answer(id, HelperSetup.State(_main.Sensors)); break;

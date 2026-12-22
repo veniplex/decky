@@ -674,7 +674,6 @@
   "Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.": "Jeg kunne ikke søge efter opdateringer lige nu. Prøv igen senere.",
   "Nach Updates suchen": "Søg efter opdateringer",
   "Suche …": "Tjekker …",
-  "Update für {0} verfügbar. Du findest es unter dem Deck.": "Opdatering til {0} er klar. Du finder den under decket.",
   "Update verfügbar für {0}. Klick hier, um es anzusehen.": "Opdatering klar til {0}. Klik her for at se den.",
   "Updates": "Opdateringer",
   "Beim Schließen weiterlaufen": "Fortsæt efter lukning",
@@ -1300,5 +1299,10 @@
   "Quellcode": "Kildekode",
   "Decky deinstallieren": "Afinstaller Decky",
   "Update verfügbar": "Opdatering tilgængelig",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} er her. Klik her for at se."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} er her. Klik her for at se.",
+  "Decky aktualisieren": "Opdater Decky",
+  "Herunterladen": "Hent",
+  "Herunterladen, {0} von {1} MB": "Hent, {0} af {1} MB",
+  "Herkunft prüfen": "Kontrollér oprindelsen",
+  "Release-Seite auf GitHub": "Udgivelsessiden på GitHub"
 }
