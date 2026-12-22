@@ -239,6 +239,8 @@ button.grow:hover { background: var(--soft); color: var(--text); border-color: v
 .saveit.due { animation: due 1.6s ease-out infinite; } @keyframes due { 0% { box-shadow: 0 0 0 0 #8d68f599; } 70%, 100% { box-shadow: 0 0 0 9px #8d68f500; } }
 .scrim { position: fixed; inset: 0; z-index: 60; background: #0a07128c; display: flex; align-items: center; justify-content: center; animation: fade .15s ease-out; } @keyframes fade { from { opacity: 0; } }
 .askbox { width: 420px; padding: 24px 24px 20px; border-radius: 22px; background: var(--card); box-shadow: 0 30px 70px -10px #0c051acc; } .askbox h2 { margin: 0 0 8px; font-size: 18px; } .askbox p { margin: 0 0 20px; color: var(--quiet); line-height: 1.5; }
+.steps { list-style: none; margin: 0 0 18px; padding: 0; } .steps li { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: var(--quiet); } .steps .now, .steps .done { color: var(--ink); }
+.steps li::before { content: ''; flex: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); } .steps .now::before { border-top-color: var(--violet); animation: spin .8s linear infinite; } .steps .done::before { border-color: var(--violet); background: var(--violet); }
 .askrow { display: flex; gap: 8px; justify-content: flex-end; } .askrow .pill { display: flex; align-items: center; gap: 6px; } .askrow .pill svg { width: 15px; height: 15px; }
 .pill.del { color: var(--danger-text); } .pill.del:hover { background: var(--danger); color: #fff; }
 
@@ -528,7 +530,7 @@ body.sizing.rows, body.sizing.rows * { cursor: row-resize !important; }
 .row.dropin { background: var(--hover); box-shadow: inset 0 0 0 2px var(--violet); }
 /* The text has only capitals, its middle is a little above the middle of its line. The last letter has no space after it. */
 .deck .brand { display: flex; align-items: center; justify-content: center; gap: 16px; } .brand b { font: inherit; margin-right: -.16em; } .brand .mark { flex: none; width: 42px; height: 42px; transform: translateY(-1px); } .brand .mark svg { display: block; width: 100%; height: 100%; }
-.appname .mark { flex: none; display: block; width: 18px; height: 18px; color: var(--ink); }
+.appname small { font-size: 11px; font-weight: 500; } .appname .mark { flex: none; display: block; width: 18px; height: 18px; color: var(--ink); }
  .appname .mark svg { display: block; width: 100%; height: 100%; }
 .mark .dark, .deck.white .mark .light, :root:not([data-theme=dark]) .appname .mark .light { display: none !important; } .deck.white .mark .dark, :root:not([data-theme=dark]) .appname .mark .dark { display: block !important; }
 

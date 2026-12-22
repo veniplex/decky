@@ -1299,5 +1299,10 @@
   "Quellcode": "Broncode",
   "Decky deinstallieren": "Decky verwijderen",
   "Update verfügbar": "Update beschikbaar",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} is er. Klik hier om te kijken."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} is er. Klik hier om te kijken.",
+  "Decky aktualisieren": "Decky bijwerken",
+  "Herunterladen": "Downloaden",
+  "Herunterladen, {0} von {1} MB": "Downloaden, {0} van {1} MB",
+  "Herkunft prüfen": "Herkomst controleren",
+  "Release-Seite auf GitHub": "Releasepagina op GitHub"
 }

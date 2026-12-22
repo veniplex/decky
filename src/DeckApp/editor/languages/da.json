@@ -1299,5 +1299,10 @@
   "Quellcode": "Kildekode",
   "Decky deinstallieren": "Afinstaller Decky",
   "Update verfügbar": "Opdatering tilgængelig",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} er her. Klik her for at se."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} er her. Klik her for at se.",
+  "Decky aktualisieren": "Opdater Decky",
+  "Herunterladen": "Hent",
+  "Herunterladen, {0} von {1} MB": "Hent, {0} af {1} MB",
+  "Herkunft prüfen": "Kontrollér oprindelsen",
+  "Release-Seite auf GitHub": "Udgivelsessiden på GitHub"
 }

@@ -1299,5 +1299,10 @@
   "Quellcode": "Lähdekoodi",
   "Decky deinstallieren": "Poista Deckyn asennus",
   "Update verfügbar": "Päivitys saatavilla",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} on täällä. Katso napsauttamalla tästä."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} on täällä. Katso napsauttamalla tästä.",
+  "Decky aktualisieren": "Päivitä Decky",
+  "Herunterladen": "Lataa",
+  "Herunterladen, {0} von {1} MB": "Lataa, {0} / {1} Mt",
+  "Herkunft prüfen": "Tarkista alkuperä",
+  "Release-Seite auf GitHub": "Julkaisusivu GitHubissa"
 }

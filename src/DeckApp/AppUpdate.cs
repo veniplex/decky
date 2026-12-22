@@ -114,18 +114,36 @@ static class AppUpdate
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the setup is still open
     }
 
+    static CancellationTokenSource? _stop;
+    public static void Stop() => _stop?.Cancel();
+
     /// <summary>Loads the setup of the newest version, compares it with the checksum that was proven, and starts it. Gives a text when that failed.</summary>
-    public static async Task<string?> Install()
+    /// <param name="tell">Gets the step, "load" or "check", and how many bytes are there and will be.</param>
+    public static async Task<string?> Install(Action<string, long, long> tell)
     {
         if (_latest is not { Setup: { } link, Hash: { } hash } || _proof != "good") return T("Dieses Update ist nicht geprüft und wird nicht installiert.");
         try
         {
+            var stop = _stop = new CancellationTokenSource();
             Clean();
             Directory.CreateDirectory(Folder);
             var path = Path.Combine(Folder, $"Decky-Setup-{_latest.Name}.exe");
-            using (var answer = await Http.GetAsync(link, HttpCompletionOption.ResponseHeadersRead))
+            using (var answer = await Http.GetAsync(link, HttpCompletionOption.ResponseHeadersRead, stop.Token))
+            await using (var from = await answer.EnsureSuccessStatusCode().Content.ReadAsStreamAsync(stop.Token))
             await using (var file = File.Create(path))
-                await answer.EnsureSuccessStatusCode().Content.CopyToAsync(file);
+            {
+                var part = new byte[1 << 20];
+                long done = 0, told = 0, total = answer.Content.Headers.ContentLength ?? 0;
+                for (int n; (n = await from.ReadAsync(part, stop.Token)) > 0;)
+                {
+                    await file.WriteAsync(part.AsMemory(0, n), stop.Token);
+                    done += n;
+                    if (Environment.TickCount64 - told < 200) continue;
+                    told = Environment.TickCount64;
+                    tell("load", done, total);
+                }
+            }
+            tell("check", 0, 0);
             // nobody can change the file between the check and the start
             await using var setup = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (Convert.ToHexStringLower(await SHA256.HashDataAsync(setup)) != hash)
@@ -134,9 +152,11 @@ static class AppUpdate
                 Log.Write($"App update {_latest.Name}: the checksum is wrong");
                 return T("Die geladene Datei ist nicht die geprüfte. Sie wird nicht installiert.");
             }
+            stop.Token.ThrowIfCancellationRequested();
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
             return null;
         }
+        catch (OperationCanceledException) when (_stop?.IsCancellationRequested == true) { return null; }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Log.Write($"App update: {e.Message}");
@@ -170,6 +190,6 @@ static class AppUpdate
     {
         installed = Name, beta = Current.IsBeta, latest = _latest?.Name, update = Newer, proof = _proof,
         changes = Newer ? new[] { new { version = _latest!.Name, items = _latest.Changes } } : [],
-        source = Repository.Length > 0, problem = _problem, removable = File.Exists(Uninstaller),
+        page = _latest == null ? null : $"https://github.com/{Repository}/releases/tag/v{_latest.Name}", source = Repository.Length > 0, problem = _problem, removable = File.Exists(Uninstaller),
     };
 }

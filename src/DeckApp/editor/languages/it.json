@@ -1299,5 +1299,10 @@
   "Quellcode": "Codice sorgente",
   "Decky deinstallieren": "Disinstalla Decky",
   "Update verfügbar": "Aggiornamento disponibile",
-  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} è arrivato. Clicca qui per dare un’occhiata."
+  "Decky {0} ist da. Klick hier, um es anzusehen.": "Decky {0} è arrivato. Clicca qui per dare un’occhiata.",
+  "Decky aktualisieren": "Aggiorna Decky",
+  "Herunterladen": "Scarica",
+  "Herunterladen, {0} von {1} MB": "Scarica, {0} di {1} MB",
+  "Herkunft prüfen": "Verifica l’origine",
+  "Release-Seite auf GitHub": "Pagina della versione su GitHub"
 }

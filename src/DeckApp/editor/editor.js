@@ -611,7 +611,8 @@ const proofOf = a => a.proof === 'good' ? t('Verifiziert') : a.proof === 'bad' ?
 const appVersion = () => {
   const a = S.app || {};
   return [versionFields(a.installed || '–', a.latest || (a.problem ? '–' : a.installed) || '–',
-    a.update && a.proof === 'good' ? button(S.updating ? [h('span', { class: 'spinner' }), t('Lädt …')] : [icon('loadFrom'), t`Auf Version ${a.latest} aktualisieren`], updateApp, 'wide main', { disabled: !!S.updating }) : button([icon('redo'), S.checking ? t('Suche …') : t('Nach Updates suchen')], checkUpdates, 'wide soft', { disabled: !!S.checking }), a.update && a.changes, a.update && proofOf(a)),
+    a.update && a.proof === 'good' ? button([icon('loadFrom'), t`Auf Version ${a.latest} aktualisieren`], updateApp, 'wide main') : button([icon('redo'), S.checking ? t('Suche …') : t('Nach Updates suchen')], checkUpdates, 'wide soft', { disabled: !!S.checking }), a.update && a.changes, a.update && proofOf(a)),
+    a.update && a.page && h('p', { class: 'small' }, h('button', { class: 'link', onClick: () => call('appPage', { text: a.page }) }, t('Release-Seite auf GitHub'))),
     a.update && a.proof === 'bad' && h('p', { class: 'quiet small' }, t('GitHub bestätigt nicht, dass dieses Update aus dem Quellcode von Decky gebaut wurde. Decky installiert es deshalb nicht.')),
     h('p', { class: 'quiet small' }, t('Freie Software, ohne Gewähr. © 2026 veniplex, AGPLv3'), ' ', h('button', { class: 'link', onClick: () => call('appPage', { text: 'https://github.com/veniplex/decky' }) }, t('Quellcode'))),
     a.removable && button([icon('trash'), t('Decky deinstallieren')], () => call('uninstall'), 'wide danger')];
@@ -627,12 +628,19 @@ async function checkUpdates() {
   } catch { toast(t('Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.'), true); }
   set({ checking: false });
 }
-/** Loads the setup, checks it and starts it. */
+/** Loads the setup, checks it and starts it. The window of the setup does the rest and looks the same. */
 async function updateApp() {
-  set({ updating: true });
-  const failed = await call('update');
-  set({ updating: false });
+  set({ updating: { step: 'load' } });
+  const failed = await call('update').catch(() => t('Das Update konnte nicht geladen werden. Versuch es später noch mal.'));
+  set({ updating: null });
   if (failed) toast(failed);
+}
+function updateBox() {
+  const { step, done, total } = S.updating, mb = n => Math.round(n / 1e6), loads = step === 'load';
+  return h('div', { class: 'scrim', key: 'updating', style: 'z-index: 70' }, h('div', { class: 'askbox', role: 'dialog', 'aria-labelledby': 'updatetitle' },
+    h('h2', { id: 'updatetitle' }, t('Decky aktualisieren')), h('p', {}, t`Version ${S.app.installed} → ${S.app.latest}`),
+    h('ul', { class: 'steps', role: 'status' }, h('li', { class: loads ? 'now' : 'done' }, total ? t`Herunterladen, ${mb(done)} von ${mb(total)} MB` : t('Herunterladen')), h('li', { class: loads ? '' : 'now' }, t('Herkunft prüfen'))),
+    h('div', { class: 'askrow' }, button(t('Abbrechen'), () => call('updateStop'), 'pill'))));
 }
 call('app').then(app => set({ app })).catch(() => {});
 setInterval(() => call('app').then(app => set({ app })).catch(() => {}), 30 * 60 * 1000);
@@ -645,11 +653,11 @@ async function runHelper(what) {
 }
 /** Updates in one place under the deck, so they are seen wherever one works. */
 function updatesBar() {
-  const x = S.helper, a = S.app, list = [a?.update && { id: 'app', name: 'Decky', from: a.installed, to: a.latest, run: a.proof === 'good' && updateApp, busy: S.updating && t('Lädt …'), proof: proofOf(a), bad: a.proof === 'bad', more: () => set({ mode: 'prefs', section: 'app', sel: 0 }) }, x?.update && { id: 'helper', name: t('Sensor-Helfer'), from: x.installed, to: x.shipped, run: () => runHelper('install'), busy: S.helperBusy === 'install' && t('Läuft …'), more: () => set({ mode: 'prefs', section: 'helper', sel: 0 }) }].filter(Boolean);
+  const x = S.helper, a = S.app, list = [a?.update && { id: 'app', name: 'Decky', from: a.installed, to: a.latest, run: a.proof === 'good' && updateApp, proof: proofOf(a), bad: a.proof === 'bad', more: () => set({ mode: 'prefs', section: 'app', sel: 0 }) }, x?.update && { id: 'helper', name: t('Sensor-Helfer'), from: x.installed, to: x.shipped, run: () => runHelper('install'), busy: S.helperBusy === 'install' && t('Läuft …'), more: () => set({ mode: 'prefs', section: 'helper', sel: 0 }) }].filter(Boolean);
   const warn = controlWarning();
   if (!list.length && !warn) return null;
   return h('div', { class: 'updates', key: 'updates' }, warn, list.map(u => h('div', { class: cx('update', u.bad && 'alarm'), key: u.id }, h('i', { class: 'ic', html: ICONS.loadFrom }), h('span', { class: 'text' }, h('strong', {}, t`Update für ${u.name} verfügbar`), h('small', {}, t`Version ${u.from} → ${u.to}`, u.proof && ` · ${u.proof}`)),
-    button(t('Was ist neu?'), u.more, 'pill'), u.run && button(u.busy ? [h('span', { class: 'spinner' }), u.busy] : t('Aktualisieren'), u.run, 'pill main', { disabled: !!(S.helperBusy || S.updating) }))));
+    button(t('Was ist neu?'), u.more, 'pill'), u.run && button(u.busy ? [h('span', { class: 'spinner' }), u.busy] : t('Aktualisieren'), u.run, 'pill main', { disabled: !!S.helperBusy }))));
 }
 /** When the app does not drive the deck, it says so, because then the deck does not show what is built here. */
 function controlWarning() {
@@ -739,7 +747,7 @@ setView(() => {
   track();
   showKnob();
   const toasts = S.error && !S.besides && !(S.undoable && S.edit) && h('div', { class: 'toast' + (S.hint ? ' hint' : '') + (S.undoable ? ' undoable' : ''), role: 'alert', key: 'toast' }, h('span', {}, S.error), S.undoable && h('button', { class: 'undoit', onClick: () => { undo(); set({ error: '', undoable: false }); } }, icon('undo'), t('Rückgängig')));
-  if (S.edit) return [S.edit.situation ? situationEditor() : S.edit.action ? actionEditor() : blockEditor(), S.categories && categoriesBox(), S.ask && askBox(), toasts, welcomeBox()];
+  if (S.edit) return [S.edit.situation ? situationEditor() : S.edit.action ? actionEditor() : blockEditor(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), toasts, welcomeBox()];
   if (S.mode === 'key' && !key()) S.mode = 'lib';
   const p = page(), section = S.mode === 'prefs' && S.section;
   return [h('main', { key: 'deck' }, h('div', { class: 'bar' },
@@ -750,7 +758,7 @@ setView(() => {
     : S.mode === 'key' ? h('div', { class: 'head' }, iconButton('back', t('Zurück zum Katalog'), () => set({ mode: 'lib', sel: 0, recording: '' }), 'x'), h('h1', {}, placeName(S.sel)))
     : S.mode === 'prefs' && h('div', { class: 'head' }, iconButton('back', t('Zurück zum Katalog'), () => set({ mode: 'lib' }), 'x'), h('h1', {}, t('Einstellungen'))),
   { lib: catalog, key: keyPanel, page: pagePanel, prefs: prefsPanel }[S.mode]()),
-  S.pages && pagesBox(), S.categories && categoriesBox(), S.ask && askBox(), contextMenu(), ghost(), closingBox(), toasts, welcomeBox()];
+  S.pages && pagesBox(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), contextMenu(), ghost(), closingBox(), toasts, welcomeBox()];
 });
 // the guide of the first start shows the same fields as the settings
 welcomeParts({
@@ -768,7 +776,7 @@ welcomeParts({
 function titleBar() {
   const bar = document.getElementById('titlebar'), line = d => `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${d}</svg>`;
   const buttons = [['min', t('Minimieren'), line('<path d="M0 5.5 H10"/>')], ['max', t('Maximieren'), line('<rect x=".5" y=".5" width="9" height="9"/>') + line('<path d="M2.5 .5 H9.5 V7.5 M.5 2.5 H7.5 V9.5 H.5 Z"/>')], ['close', t('Schließen'), line('<path d="M0 0 L10 10 M10 0 L0 10"/>')]];
-  bar.innerHTML = `<span class="appname"><img class="mark" id="appicon" alt="" src="icon-color.png">Decky<em>Beta</em></span><span class="winbtns">${buttons.map(([id, name, image]) => `<button class="win ${id}" data-win="${id}" aria-label="${name}" data-tip="${name}">${image}</button>`).join('')}</span>`;
+  bar.innerHTML = `<span class="appname"><img class="mark" id="appicon" alt="" src="icon-color.png">Decky<em>Beta</em><small></small></span><span class="winbtns">${buttons.map(([id, name, image]) => `<button class="win ${id}" data-win="${id}" aria-label="${name}" data-tip="${name}">${image}</button>`).join('')}</span>`;
   bar.insertAdjacentHTML('beforeend', ['left', '', 'right'].map(edge => `<i class="edge ${edge}" data-edge="${edge}"></i>`).join(''));
   bar.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', () => call('window', { text: b.dataset.win })));
   bar.querySelectorAll('[data-edge]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); call('window', { text: 'edge' + b.dataset.edge }); }));
@@ -784,7 +792,7 @@ listen({
   maximized: ({ on }) => document.getElementById('titlebar').classList.toggle('maxed', on),
   closing: () => set({ closing: true }),
   nav: ({ step }) => told(step),
-  config: data => { const first = !S.config; configLoaded(data); document.getElementById('titlebar').classList.toggle('beta', !!data.app?.beta); if (data.developer && !S.dev) develop(data.developer); if (first) restoreChat(); },
+  config: data => { const first = !S.config; configLoaded(data); document.getElementById('titlebar').classList.toggle('beta', !!data.app?.beta); document.querySelector('.appname small').textContent = data.app?.installed || ''; if (data.developer && !S.dev) develop(data.developer); if (first) restoreChat(); },
   chat: chatMoved,
   step: ({ at }) => { if (S.ran?.busy) set({ ran: { ...S.ran, at } }); },
   library: data => set({ library: data.library }),
@@ -797,6 +805,7 @@ listen({
   mcp: data => set({ mcp: data }),
   helper: ({ helper }) => set({ helper }),
   setting: ({ name, value }) => setting(x => { x[name] = value; }).then(() => { if (name === 'language') restart(); }), // from the tray menu
+  updating: ({ step, done, total }) => { if (S.updating) set({ updating: { step, done, total } }); },
   app: ({ app, helper, autostart }) => set({ app, helper, autostart }),
   change: ({ proposal }) => { applyProposal(proposal); toast(t`${proposal.by} hat etwas geändert.`, true); },
   scene: ({ scene }) => { // several times a second, so the pictures are put in place without a whole render
