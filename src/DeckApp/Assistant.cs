@@ -353,9 +353,9 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     {
         var provider = Provider.Of(config.Settings);
         if (!provider.Ready || config.Settings.AiModel is not { Length: > 0 } model) return [];
-        var chat = new Chat(provider, model, IdeaRules, IdeaTools) { Used = now => used(Conversations.One, now) };
+        var chat = new Chat(provider, model, IdeaRules, IdeaTools) { Quick = true, Used = now => used(Conversations.One, now) }; // three short lines need no long thinking
         var what = kind switch { "page" => "the overview of the whole deck, where you can help with everything: keys, whole pages and actions, so let the ideas be of different kinds. The open page is", "action" => "an own action in the editor", "situation" => "a situation at the PC in the editor, which keys and pages can react to", _ => "a key in the editor" };
-        chat.Say(Conversations.Before(Conversations.One, true) + $"{About(config)}\nThe user is at {what}: {name}\n" + (code.Length > 0 ? $"Its code:\n{(code.Length > 8000 ? code[..8000] : code)}" : $"The setup:\n{Proposal.Describe(config, engine)}"));
+        chat.Say(Conversations.Before(Conversations.One, true) + $"{About(config)}\nThe user is at {what}: {name}\n" + (code.Length > 0 ? $"Its code:\n{(code.Length > 8000 ? code[..8000] : code)}" : $"The setup:\n{Proposal.Describe(config, engine, brief: true)}"));
         try
         {
             var (_, calls) = await chat.Next(stop);
