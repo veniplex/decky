@@ -410,24 +410,23 @@ async function loadState(more) {
   set({ aiState: { ...S.aiState, loading: true } });
   const state = await call('aiState', { provider, address, ...more });
   if (mine !== asked) return;
+  state.every = state.models;
   state.models = state.models?.filter(m => !OTHER_KINDS.test(m));
   S.aiState = state;
-  if (provider === 'anthropic' && !S.config.settings.aiModel && state.models?.includes('claude-opus-5-5')) setting(x => { x.aiModel = 'claude-opus-5-5'; });
   render();
 }
 
 // The same for speech: S.speechState, with only the models that write down what is said. The keys are shared, so one for OpenAI counts for both.
 const LISTENS = { openai: m => /whisper|transcribe/i.test(m) && !/diarize|live|realtime/i.test(m), groq: m => /whisper/i.test(m), google: m => /gemini/i.test(m) && !OTHER_KINDS.test(m) };
-const FIRST = { openai: ['gpt-transcribe', 'gpt-4o-mini-transcribe', 'whisper-1'], groq: ['whisper-large-v3-turbo', 'whisper-large-v3'], google: ['gemini-flash-latest'] };
 let heardAsked = 0;
 async function loadSpeech(more) {
   const mine = ++heardAsked, { speechProvider: provider, speechAddress: address } = S.config.settings;
   set({ speechState: { ...S.speechState, loading: true } });
   const state = await call('aiState', { provider, address, ...more });
   if (mine !== heardAsked) return;
+  state.every = state.models;
   if (LISTENS[provider]) state.models = state.models?.map(m => m.replace(/^models\//, '')).filter(LISTENS[provider]);
   S.speechState = state;
-  if (!S.config.settings.speechModel && state.models?.length && FIRST[provider]) { const found = FIRST[provider].find(m => state.models.includes(m)) || state.models[0]; setting(x => { x.speechModel = found; }); }
   if (more && S.config.settings.aiProvider === provider) loadState(); // the same key
   render();
 }
@@ -460,7 +459,16 @@ export function speechFields() {
       access(s.speechProvider, s.speechAddress, state, loadSpeech, t('Modell für Sprache'), s.speechModel, v => setting(x => { x.speechModel = v.trim() || undefined; })),
       pickField(t('Sprache beim Reden'), s.speechLanguage || '', [['', t`Wie die App (${LANGUAGES[language]})`], ...Object.entries(LANGUAGES)], chooseLanguage),
       switchField(t('Gesprochenes sofort abschicken'), !!s.speechSend, on => setting(x => { x.speechSend = on; })),
-      voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved)]];
+      voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved),
+      s.speechProvider === 'openai' && pickField(t('Mitschreiben im Sprachmodus'), s.speechLive || '', [['', EARS], ['same', t('Wie das Modell für Sprache')], ...offered(m => /transcribe|whisper/i.test(m) && !/diarize/i.test(m), EARS, s.speechLive)], v => setting(x => { x.speechLive = v || undefined; })),
+      (s.speechVoice || '').startsWith('openai:') && pickField(t('Modell für die Stimme'), s.speechMouth || '', [['', MOUTH], ...offered(m => /tts|realtime/i.test(m) && !/transcribe|whisper/i.test(m), MOUTH, s.speechMouth)], v => setting(x => { x.speechMouth = v || undefined; }))]];
+}
+/** The standard models of voice mode, the same as Live.Ears and Live.Mouth. */
+const EARS = 'gpt-live-transcribe', MOUTH = 'gpt-realtime-2.1-mini';
+/** The models of OpenAI that fit, from the list of whichever field has its key, and the chosen one even if it is not there. */
+function offered(fits, standard, chosen) {
+  const s = S.config.settings, all = (s.speechProvider === 'openai' && S.speechState?.every) || (s.aiProvider === 'openai' && S.aiState?.every) || [];
+  return [...new Set([...all.filter(fits), ...(chosen && chosen !== 'same' ? [chosen] : [])])].filter(m => m !== standard).sort().map(m => [m, m]);
 }
 
 /** The settings of the AI. Brief leaves out the chat details and the talking, for the guide of the first start. */

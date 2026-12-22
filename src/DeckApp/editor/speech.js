@@ -107,7 +107,7 @@ export const voiceLive = message => mouth?.hear(message);
  *  canLive: the turns may go over the live line, which writes faster but costs about four times what the chosen model does. */
 function writer(show, canLive = true) {
   const turns = [];
-  let live = canLive && S.config.settings.speechProvider === 'openai';
+  let live = canLive && S.config.settings.speechProvider === 'openai' && S.config.settings.speechLive !== 'same';
   const mine = {
     get live() { return live; },
     begin(pieces) {
@@ -200,6 +200,8 @@ speechSynthesis.addEventListener?.('voiceschanged', () => { if (S.config) render
 /** The voice of Windows that is chosen, or the first one for the language. */
 const voiceOf = () => { const all = windowsVoices(), voice = S.config.settings.speechVoice; return all.find(v => 'win:' + v.name === voice) || all.find(speaks); };
 const openAiVoice = () => { const voice = S.config.settings.speechVoice || ''; return voice.startsWith('openai:') ? voice.slice(7) : ''; };
+/** A tts model reads every sentence as a whole, without the live line. */
+const reads = () => /tts/i.test(S.config.settings.speechMouth || ''), lineVoice = () => reads() ? '' : openAiVoice();
 /** How fast Decky speaks. 1 is how the voice speaks by itself, the app has the same standard in Live.cs. */
 const speedOf = () => S.config.settings.speechSpeed || 1.2;
 const words = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -224,7 +226,7 @@ function speaker(changed, moved) {
   const context = voice ? new AudioContext({ sampleRate: RATE }) : null, time = () => context ? context.currentTime : 0;
   if (context) { const still = new ConstantSourceNode(context, { offset: 0.0001 }); still.connect(context.destination); still.start(); } // headphones that fall asleep in a silence would swallow the first words
   let lines = [], queue = [], busy = null; // the sentences of the answer, those that wait for their sound, and the one whose sound is being made
-  let number = 0, group = 0, until = 0, last = '', at = 0, whole = true, told = '', was = false, since = 0, silent = 0, shown = 0, slow = false;
+  let number = 0, group = 0, until = 0, last = '', at = 0, whole = true, told = '', was = false, since = 0, silent = 0, shown = 0, slow = reads();
   const isOver = line => line.over || line.done && time() >= line.start + line.length;
   /** How many words of the answer were said. */
   const said = () => {
@@ -340,7 +342,7 @@ async function tryVoice() {
   mouth?.close();
   try {
     const text = await sample(), talks = speaker(on => { if (!on) setTimeout(() => { if (mouth === talks && !talks.active) { talks.close(); call('liveClose'); } }, 200); });
-    call('liveOpen', { on: false, key: openAiVoice() });
+    call('liveOpen', { on: false, key: lineVoice() });
     talks.feed(text, true);
   } catch (e) { toast(e.message); }
 }
@@ -397,7 +399,7 @@ export async function talkTo(ask, cut) {
   try {
     talks = speaker(speaks => { quiet = Date.now(); show({ speaks }); }, render);
     render();
-    call('liveOpen', { on: writes.live, key: openAiVoice() });
+    call('liveOpen', { on: writes.live, key: lineVoice() });
     close = await openMic((piece, level) => {
       if (!on()) return;
       showLevel(level);

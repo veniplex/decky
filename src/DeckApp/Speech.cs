@@ -50,7 +50,8 @@ static class Speech
     }
 
     /// <summary>The text read by a voice of OpenAI, as MP3. Voices of Windows are spoken by the page itself.</summary>
+    public static bool Reads(string model) => model.Contains("tts", StringComparison.OrdinalIgnoreCase);
     public static async Task<byte[]> Say(Settings settings, string voice, string text, CancellationToken stop) =>
         await Provider.Of("openai", null).Raw(HttpMethod.Post, "audio/speech",
-            () => System.Net.Http.Json.JsonContent.Create(new JsonObject { ["model"] = Voices, ["voice"] = voice, ["input"] = text.Length > 4000 ? text[..4000] : text, ["response_format"] = "mp3" }), stop);
+            () => System.Net.Http.Json.JsonContent.Create(new JsonObject { ["model"] = settings.SpeechMouth is { } own && Reads(own) ? own : Voices, ["voice"] = voice, ["input"] = text.Length > 4000 ? text[..4000] : text, ["response_format"] = "mp3" }), stop);
 }
