@@ -132,7 +132,7 @@ sealed record Progress(string What, string Text = "", int Lines = 0);
 /// </summary>
 sealed class Chat(Provider provider, string model, string system, List<Tool> tools)
 {
-    const int MaxTokens = 16000;
+    const int MaxTokens = 64000; // thinking counts too, and a big change is long. Every Claude of now writes that much
     /// <summary>In a spoken conversation the answer has to come soon, so the AI thinks less.</summary>
     public bool Quick;
     /// <summary>Hears what every request costs, as soon as the service tells it.</summary>
