@@ -160,24 +160,30 @@ export const settingLines = list => h('dl', { class: 'facts', key: 'settings' },
 /** The keys of a change that show up one after the other, for S.building. */
 export const toBuild = (keys, id) => still() ? null : { page: id, keys: keys.filter(k => k.block && (k.page || 'default') === id).map(k => k.number) };
 /** Walks to everything that is new, so the user sees where it is. The change is made already, the keys on the open page only wait to be uncovered. */
-export async function present({ pages = [], keys = [], actions = [], situations = [] }, settings = []) {
+/** quick: the user saw the change and said yes, so the page only jumps there and the keys light up. */
+export async function present({ pages = [], keys = [], actions = [], situations = [] }, settings = [], quick = false) {
   const goes = begin(), alone = () => goes() && !S.edit && !S.ask;
   const seen = async find => { if (alone() && find()) { await pointAt(find()); if (alone()) await tap(); await sleep(380); } };
   try {
-    for (const { name } of settings.slice(0, 4)) {
+    for (const { name } of quick ? [] : settings.slice(0, 4)) {
       const [section, label] = SETTINGS[name];
       await toPanel('prefs', section, alone);
       await seen(() => [...document.querySelectorAll('aside .field, aside .switch')].find(f => f.textContent.trim().startsWith(label)));
     }
     for (const [kind, list] of [['action', actions], ['situation', situations]]) {
       const made = list.filter(m => m.code).slice(0, 2);
-      if (!made.length || !alone()) continue;
+      if (quick || !made.length || !alone()) continue;
       if (kind === 'situation') await loadSituations();
       await toPanel('prefs', SECTION[kind], alone);
       for (const { id } of made) await seen(() => document.querySelector(`[data-at="${kind}:${id}"]`));
     }
     const at = keys.length ? keys[0].page || 'default' : pages[0]?.id;
     if (!at || !S.config.pages.some(p => p.id === at)) return;
+    if (quick) {
+      if (S.page !== at) show(at);
+      set({ flash: keys.filter(k => (k.page || 'default') === at).map(k => k.number) });
+      return setTimeout(() => { if (goes()) set({ flash: null }); }, 1600);
+    }
     await toPage(at, alone);
     const numbers = keys.filter(k => (k.page || 'default') === at).map(k => k.number);
     for (const [i, n] of numbers.entries()) {
