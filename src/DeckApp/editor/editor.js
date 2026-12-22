@@ -7,6 +7,7 @@ import { SCENES, SCENE_FOR, pictureScene, sceneKind, sensorOf, sensorKind, actio
 import { heardLive, voiceLive } from './speech.js';
 import { go } from './pilot.js';
 import { aiFields, speechFields, mcpFields, permission, working, spent, applyProposal } from './ai.js';
+import { buddy } from './buddy.js';
 import { addKnob, showKnob, chatMoved, restoreChat } from './decky.js';
 import { openBlock, openAction, setCode, now, askDrop, saveDraft, unsaved } from './workshop.js';
 import { actionEditor, addActionCategory, optionField, measureField, placeField, stepInput } from './actions.js';
@@ -637,10 +638,11 @@ async function updateApp() {
 }
 function updateBox() {
   const { step, done, total } = S.updating, mb = n => Math.round(n / 1e6), loads = step === 'load';
-  return h('div', { class: 'scrim', key: 'updating', style: 'z-index: 70' }, h('div', { class: 'askbox', role: 'dialog', 'aria-labelledby': 'updatetitle' },
+  return h('div', { class: 'scrim', key: 'updating', style: 'z-index: 70' }, h('div', { class: 'askbox updating', role: 'dialog', 'aria-labelledby': 'updatetitle' }, buddy('read'),
     h('h2', { id: 'updatetitle' }, t('Decky aktualisieren')), h('p', {}, t`Version ${S.app.installed} → ${S.app.latest}`),
     h('ul', { class: 'steps', role: 'status' }, h('li', { class: loads ? 'now' : 'done' }, total ? t`Herunterladen, ${mb(done)} von ${mb(total)} MB` : t('Herunterladen')), h('li', { class: loads ? '' : 'now' }, t('Herkunft prüfen'))),
-    h('div', { class: 'askrow' }, button(t('Abbrechen'), () => call('updateStop'), 'pill'))));
+    h('div', { class: cx('track', !(loads && total) && 'runs') }, h('i', { style: loads && total ? `width: ${done / total * 100}%` : '' })),
+    button(t('Abbrechen'), () => call('updateStop'), 'pill')));
 }
 call('app').then(app => set({ app })).catch(() => {});
 setInterval(() => call('app').then(app => set({ app })).catch(() => {}), 30 * 60 * 1000);
