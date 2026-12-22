@@ -921,7 +921,7 @@
   "Gesprochenes sofort abschicken": "Lähetä puhuttu heti",
   "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "Kustannukset on arvioitu tokeneista ja listahinnoista. Palveluntarjoajan lasku voi poiketa.",
   "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "Joidenkin mallien hinta puuttuu, niitä ei lasketa mukaan.",
-  "Mitschreiben beim Sprechen": "Kirjoitus puhuessasi",
+  "Mitschreiben im Sprachmodus": "Kirjoitus puhetilassa",
   "Wie das Modell für Sprache": "Kuten puheen malli",
   "Modell für die Stimme": "Äänen malli",
   "Hallo, ich bin Decky! So klinge ich.": "Hei, minä olen Decky! Tältä kuulostan.",

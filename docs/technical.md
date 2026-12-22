@@ -68,7 +68,7 @@ An AI writes the same code as the user, in one of two ways. Both are off until t
   and the setup and everything read goes to the provider. Keys belong to their provider or address and are never sent
   elsewhere. What was said at every place is kept in `talks.json`. After a restart the AI gets it as text with the next wish. The tokens and the estimated dollars of the conversation are kept in `tokens.json`; `Prices.cs` takes the prices from the list of LiteLLM and keeps them in `prices.json` for a week.
 - **Talking:** `editor/speech.js` records with the microphone button, or in voice mode until the user pauses. `Speech.cs` has the recording written down by a second provider
-  (OpenAI, Groq, Google or any service with `audio/transcriptions`). With OpenAI it comes word by word over a live line (`Live.cs`) unless the user chose otherwise, else after every pause. The answer is read by a voice of Windows or OpenAI. Nothing is recorded outside of that, and recordings are not kept.
+  (OpenAI, Groq, Google or any service with `audio/transcriptions`). Dictation sends every piece after a pause. Voice mode with OpenAI uses a live line (`Live.cs`), which is faster and costs more. The answer is read by a voice of Windows or OpenAI. Nothing is recorded outside of that, and recordings are not kept.
 - **Over MCP:** other AI programs connect to `http://localhost:47615/mcp` with the access key as bearer token
   (`McpServer.cs`, protocol 2026-07-28 and the older ones back to 2025-03-26). They can read sources, run programs, change pages, keys, blocks, actions and designs without asking, but not the settings, and get a picture of a page. Changes can be undone while
   the editor is open.

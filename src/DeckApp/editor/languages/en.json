@@ -921,7 +921,7 @@
   "Gesprochenes sofort abschicken": "Send what was said at once",
   "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "The costs are estimated from the tokens and the list prices. The provider's bill can differ.",
   "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "The price of some models is missing, they are not counted.",
-  "Mitschreiben beim Sprechen": "Writing along while you talk",
+  "Mitschreiben im Sprachmodus": "Writing along in voice mode",
   "Wie das Modell für Sprache": "Like the speech model",
   "Modell für die Stimme": "Model for the voice",
   "Hallo, ich bin Decky! So klinge ich.": "Hi, I am Decky! This is how I sound.",

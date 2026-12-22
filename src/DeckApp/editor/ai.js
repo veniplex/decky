@@ -8,7 +8,7 @@ import { present, toBuild, letGo } from './pilot.js';
 import { openLast, openChat, fold, mayFold, placeName } from './decky.js';
 import { preview, viewOf } from './previews.js';
 import { buddy } from './buddy.js';
-import { readAlong, dictate, micPick, talkTo, voicePanel, speechReady, canTalk, chooseLanguage, voiceField } from './speech.js';
+import { readAlong, dictate, micPick, talkTo, voicePanel, speechReady, hurry, canTalk, chooseLanguage, voiceField } from './speech.js';
 
 // ---- Decky, the helper of the whole app. It knows where the user is: at a key or an action in the editor, or at a page of the deck.
 // There is one conversation, S.decky = { log, wish }, wherever the user goes. The app keeps the log, so it is still there after a restart. An entry of the log is { me, on }, { text }, { error } or { ask }.
@@ -47,6 +47,7 @@ const waiting = log => log.find(e => e.state === 'open');
 let lastAt = ''; // the place of the last wish
 /** Sends a wish. Gives what Decky answers, or nothing when it was stopped or failed. */
 async function ask(wish, spoken) {
+  if (!spoken && wish === talk()?.wish) { hurry(); wish = talk().wish; } // what was dictated is still being shown
   wish = wish.trim();
   if (!S.decky) await loadTalk();
   const where = place(), { log } = talk();
@@ -473,7 +474,7 @@ export function speechFields() {
       pickField(t('Sprache beim Reden'), s.speechLanguage || '', [['', t`Wie die App (${LANGUAGES[language]})`], ...Object.entries(LANGUAGES)], chooseLanguage),
       switchField(t('Gesprochenes sofort abschicken'), !!s.speechSend, on => setting(x => { x.speechSend = on; })),
       voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved),
-      s.speechProvider === 'openai' && pickField(t('Mitschreiben beim Sprechen'), s.speechLive || '', [['', EARS], ['same', t('Wie das Modell für Sprache')], ...offered(m => /transcribe|whisper/i.test(m) && !/diarize/i.test(m), EARS, s.speechLive)], v => setting(x => { x.speechLive = v || undefined; })),
+      s.speechProvider === 'openai' && pickField(t('Mitschreiben im Sprachmodus'), s.speechLive || '', [['', EARS], ['same', t('Wie das Modell für Sprache')], ...offered(m => /transcribe|whisper/i.test(m) && !/diarize/i.test(m), EARS, s.speechLive)], v => setting(x => { x.speechLive = v || undefined; })),
       (s.speechVoice || '').startsWith('openai:') && pickField(t('Modell für die Stimme'), s.speechMouth || '', [['', MOUTH], ...offered(m => /tts|realtime/i.test(m) && !/transcribe|whisper/i.test(m), MOUTH, s.speechMouth)], v => setting(x => { x.speechMouth = v || undefined; }))]];
 }
 /** The standard models of voice mode, the same as Live.Ears and Live.Mouth. */
