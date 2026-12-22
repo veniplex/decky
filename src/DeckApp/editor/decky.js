@@ -3,7 +3,7 @@
 import { t, language } from './texts.js';
 import { S, h, cx, set, call, setSide, sideDoc, iconButton, ICONS } from './core.js';
 import { closeEditor } from './workshop.js';
-import { chatPanel, place, scrollTalk, status, NAME } from './ai.js';
+import { chatPanel, usageBox, place, scrollTalk, status, NAME } from './ai.js';
 import { stayClear } from './pilot.js';
 import { checkTalk, quiet } from './speech.js';
 import { buddy, moodClass } from './buddy.js';
@@ -107,7 +107,7 @@ function chatView() {
     h('header', { class: 'chatbar', key: 'bar' }, buddy('still'), h('strong', {}, NAME), h('span', { class: 'space' }),
     S.chat?.at === 'window' && iconButton('pin', S.pinned ? t('Von der App lösen') : t('Rechts an die App anheften'), () => call('chat', { text: 'pin', on: !S.pinned }), cx('x', S.pinned && 'on'), { key: 'pin', 'aria-pressed': String(!!S.pinned) }),
     S.chat?.at === 'window' ? iconButton('popin', t('Zurück in die App holen'), () => openChat(), 'x', { key: 'dock' }) : iconButton('popout', t('In eigenem Fenster öffnen'), () => openWindow(), 'x', { key: 'out' }), iconButton('close', t('Schließen'), closeChat, 'x', { key: 'close' })),
-    h('p', { class: 'sees', key: 'sees' }, t('Sieht gerade:'), ' ', h('b', {}, placeName(place()))), chatPanel(),
+    h('p', { class: 'sees', key: 'sees' }, t('Sieht gerade:'), ' ', h('b', {}, placeName(place()))), chatPanel(), usageBox('window'),
     S.error && S.besides && h('div', { class: cx('toast', S.hint && 'hint'), role: 'alert', key: 'toast' }, S.error)];
 }
 

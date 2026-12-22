@@ -6,7 +6,7 @@ import { read, setSteps, variantOf } from './code.js';
 import { SCENES, SCENE_FOR, pictureScene, sceneKind, sensorOf, sensorKind, actionList, actionOf, stepFor, actionGroups, actionsIn, shippedIn } from './blocks.js';
 import { heardLive, voiceLive } from './speech.js';
 import { go } from './pilot.js';
-import { aiFields, speechFields, mcpFields, permission, working, spent, applyProposal } from './ai.js';
+import { usageBox, aiFields, speechFields, mcpFields, permission, working, spent, applyProposal } from './ai.js';
 import { buddy } from './buddy.js';
 import { addKnob, showKnob, chatMoved, restoreChat } from './decky.js';
 import { openBlock, openAction, setCode, now, askDrop, saveDraft, unsaved } from './workshop.js';
@@ -750,7 +750,7 @@ setView(() => {
   track();
   showKnob();
   const toasts = S.error && !S.besides && !(S.undoable && S.edit) && h('div', { class: 'toast' + (S.hint ? ' hint' : '') + (S.undoable ? ' undoable' : ''), role: 'alert', key: 'toast' }, h('span', {}, S.error), S.undoable && h('button', { class: 'undoit', onClick: () => { undo(); set({ error: '', undoable: false }); } }, icon('undo'), t('Rückgängig')));
-  if (S.edit) return [S.edit.situation ? situationEditor() : S.edit.action ? actionEditor() : blockEditor(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), toasts, welcomeBox()];
+  if (S.edit) return [S.edit.situation ? situationEditor() : S.edit.action ? actionEditor() : blockEditor(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), usageBox('app'), toasts, welcomeBox()];
   if (S.mode === 'key' && !key()) S.mode = 'lib';
   const p = page(), section = S.mode === 'prefs' && S.section;
   return [h('main', { key: 'deck' }, h('div', { class: 'bar' },
@@ -761,7 +761,7 @@ setView(() => {
     : S.mode === 'key' ? h('div', { class: 'head' }, iconButton('back', t('Zurück zum Katalog'), () => set({ mode: 'lib', sel: 0, recording: '' }), 'x'), h('h1', {}, placeName(S.sel)))
     : S.mode === 'prefs' && h('div', { class: 'head' }, iconButton('back', t('Zurück zum Katalog'), () => set({ mode: 'lib' }), 'x'), h('h1', {}, t('Einstellungen'))),
   { lib: catalog, key: keyPanel, page: pagePanel, prefs: prefsPanel }[S.mode]()),
-  S.pages && pagesBox(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), contextMenu(), ghost(), closingBox(), toasts, welcomeBox()];
+  S.pages && pagesBox(), S.categories && categoriesBox(), S.ask && askBox(), S.updating && updateBox(), usageBox('app'), contextMenu(), ghost(), closingBox(), toasts, welcomeBox()];
 });
 // the guide of the first start shows the same fields as the settings
 welcomeParts({

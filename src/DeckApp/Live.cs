@@ -9,14 +9,15 @@ namespace DeckApp;
 /// A spoken conversation over open lines to OpenAI: one writes down what the user says while they say it, one reads the answers aloud as they come in.
 /// The page has the microphone and the speakers, see speech.js. It only sends sound while somebody speaks.
 /// </summary>
-/// <param name="spent">Hears the dollars of what was heard or said, null when the price is not known.</param>
-sealed class Live(Action<object> tell, Action<double?> spent) : IDisposable
+/// <param name="spent">Hears what was heard or said and what it cost.</param>
+sealed class Live(Action<object> tell, Action<Tokens> spent) : IDisposable
 {
     public const string Ears = "gpt-live-transcribe", Mouth = "gpt-realtime-2.1-mini";
     static readonly string[] Voices = ["alloy", "ash", "ballad", "cedar", "coral", "echo", "marin", "sage", "shimmer", "verse"];
     Line? _ears, _mouth;
     string _hears = "", _speaks = "";
     long _heard; // bytes of sound since it was last counted
+    double _said; // seconds of the voice since they were last counted
 
     /// <summary>Opens the lines in advance, so the first word does not have to wait for them.</summary>
     /// <param name="voice">A voice of OpenAI, or nothing when Windows speaks.</param>
@@ -78,7 +79,7 @@ sealed class Live(Action<object> tell, Action<double?> spent) : IDisposable
         _heard += pcm.Length * 3 / 4;
         _ears.Send(new JsonObject { ["type"] = "input_audio_buffer.append", ["audio"] = pcm });
     }
-    void CountHeard() { if (Interlocked.Exchange(ref _heard, 0) is > 0 and var bytes) spent(Prices.Heard(_hears, bytes / 48000.0)); }
+    void CountHeard() { if (Interlocked.Exchange(ref _heard, 0) is > 0 and var bytes) spent(new(0, 0, 0, Prices.Heard(_hears, bytes / 48000.0), _hears, "heard", Heard: bytes / 48000.0)); }
     public void EndTurn() { _ears?.Send(new JsonObject { ["type"] = "input_audio_buffer.commit" }); CountHeard(); }
 
     // ---- What Decky says. The sentences wait here, because only one is made at a time. That is much faster than the voice speaks, so there are no gaps.
@@ -110,14 +111,17 @@ sealed class Live(Action<object> tell, Action<double?> spent) : IDisposable
                         if (_now is { } now && (string?)item["response"]?["metadata"]?["sentence"] == now.Id.ToString()) _now = (now.Id, response);
                         else Cancel(response); // it was hushed before it began
                         break;
-                    case "response.output_audio.delta" when _now is { } at && at.Response == response:
+                    case "response.output_audio.delta":
+                        _said += ((string?)item["delta"])?.Length * 0.75 / 48000 ?? 0; // what was hushed in the middle costs too
+                        if (_now is not { } at || at.Response != response) break;
                         tell(new { type = "voice", sentence = at.Id, audio = (string?)item["delta"] });
                         break;
                     case "response.output_audio_transcript.delta" when _now is { } told && told.Response == response: // the page checks that nothing is left out
                         tell(new { type = "voice", sentence = told.Id, text = (string?)item["delta"] });
                         break;
                     case "response.done":
-                        spent(Prices.Realtime(_speaks, item["response"]?["usage"])); // a cancelled answer costs what was made of it
+                        spent(new(0, 0, 0, Prices.Realtime(_speaks, item["response"]?["usage"]), _speaks, "voice", Spoken: _said)); // a cancelled answer costs what was made of it
+                        _said = 0;
                         if (_now is not { } done || done.Response != response) break;
                         bool bad = (string?)item["response"]?["status"] is "failed" or "incomplete";
                         if (bad) Log.Write($"Live, speaking: {item["response"]?["status_details"]?.ToJsonString()}");

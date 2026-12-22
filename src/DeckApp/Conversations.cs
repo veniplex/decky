@@ -16,12 +16,12 @@ static class Conversations
     /// <summary>The one conversation. It goes on wherever the user is.</summary>
     public const string One = "decky";
 
-    static JsonObject Load(string path)
+    public static JsonObject Load(string path)
     {
         try { return File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? [] : []; }
         catch (Exception e) { Log.Write($"{Path.GetFileName(path)}: {e.Message}"); return []; }
     }
-    static void Save(string path, JsonObject what)
+    public static void Save(string path, JsonObject what)
     {
         try
         {
@@ -35,6 +35,7 @@ static class Conversations
     /// the dollars and 1 when a price was missing.</summary>
     public static JsonNode Count(string place, Tokens now)
     {
+        Usage.Add(now);
         var was = Used[place] as JsonArray;
         long Sum(int i, long more) => ((long?)was?.ElementAtOrDefault(i) ?? 0) + more;
         var sum = new JsonArray(Sum(0, now.Input), Sum(1, now.Cached), Sum(2, now.Output), ((double?)was?.ElementAtOrDefault(3) ?? 0) + (now.Dollars ?? 0), now.Dollars == null ? 1 : Sum(4, 0));

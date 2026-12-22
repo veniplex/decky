@@ -201,6 +201,7 @@ const toldOf = work => work.parts.filter(Boolean).join('\n');
 export function spent({ used }) {
   const [input = 0, , output = 0] = S.used || [], from = counting?.now || [input, output];
   S.used = used;
+  if (S.usage) loadUsage(); // the table is open
   const mine = counting = { now: from }, began = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const step = time => {
     if (counting !== mine) return;
@@ -219,8 +220,30 @@ function tokenLine() {
   const [input = 0, cached = 0, output = 0, dollars = 0, missing = 0] = S.used || [], number = n => n.toLocaleString(language), shown = counting?.now || [input, output];
   const cost = dollars > 0 ? (dollars < 0.001 ? '< ' + usd(0.001, 3) : usd(dollars, dollars < 1 ? 3 : 2)) : !input && !output && !missing && usd(0, 2); // there from the start, so nothing jumps
   const told = t`Token: ${number(input)} Eingabe, ${number(output)} Ausgabe` + (cost ? `, ${dollars > 0 ? '≈ ' : ''}${cost}` : '');
-  return h('p', { class: 'tokens', key: 'tokens', role: 'img', 'aria-label': told, 'data-tip': [told + '.', cached > 0 && t`${number(cached)} Eingabe-Token wurden gecached.`, dollars > 0 && t('Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.'), missing > 0 && t('Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.')].filter(Boolean).join(' ') },
+  return h('button', { class: 'tokens', key: 'tokens', 'aria-label': `${told}. ${t('Verbrauch der letzten 30 Tage')}`, 'aria-haspopup': 'dialog', 'data-tip': t('Verbrauch der letzten 30 Tage'), onClick: openUsage },
     t('Token:'), icon('sent'), h('b', {}, number(shown[0])), icon('received'), h('b', {}, number(shown[1])), cost && h('span', { class: 'cost' }, (dollars > 0 ? '≈ ' : '') + cost));
+}
+const KIND = { chat: t('Chat'), heard: t('Diktat'), voice: t('Stimme') };
+const loadUsage = async () => set({ usage: await call('usage') });
+async function openUsage() { await loadUsage(); setTimeout(() => usageDoc()?.querySelector('.usagebox .x')?.focus()); }
+const usageDoc = () => S.chat?.at === 'window' ? sideDoc() : document;
+const closeUsage = () => { set({ usage: null }); sideDoc()?.querySelector('.tokens')?.focus(); };
+/** What every model used in the last 30 days, over all conversations, see Usage.cs. It opens over the chat when that has its own window, else over the app. */
+export function usageBox(at) {
+  if (!S.usage || !S.chat?.open || (S.chat.at === 'window') !== (at === 'window')) return null;
+  const list = S.usage, number = n => n.toLocaleString(language), cost = n => n > 0 && n < 0.01 ? '< ' + usd(0.01, 2) : usd(n, 2);
+  const length = seconds => t`${(seconds / 60).toLocaleString(language, { maximumFractionDigits: seconds < 600 ? 1 : 0, minimumFractionDigits: seconds < 600 ? 1 : 0 })} Min.`;
+  const amount = (tokens, seconds) => tokens ? number(tokens) : seconds ? length(seconds) : '–';
+  return h('div', { class: 'scrim', key: 'usage', onPointerDown: e => { if (e.target === e.currentTarget) closeUsage(); }, onKeyDown: e => { if (e.key === 'Escape') { e.stopPropagation(); closeUsage(); } } },
+    h('div', { class: 'usagebox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'usagetitle' },
+      h('div', { class: 'head' }, h('h2', { id: 'usagetitle' }, t('Verbrauch der letzten 30 Tage')), iconButton('close', t('Schließen'), closeUsage, 'x')),
+      h('div', { class: 'scroll' }, list.length ? h('table', {},
+        h('thead', {}, h('tr', {}, [t('Modell'), t('Eingabe'), t('Ausgabe'), t('Kosten')].map(name => h('th', { scope: 'col', key: name }, name)))),
+        h('tbody', {}, list.map(m => h('tr', { key: m.kind + m.model }, h('th', { scope: 'row' }, m.model, h('small', {}, KIND[m.kind])),
+          h('td', {}, amount(m.input, m.heard), m.cached > 0 && h('small', {}, t`${number(m.cached)} gecached`)), h('td', {}, amount(m.output, m.spoken)), h('td', {}, m.missing && !m.dollars ? '?' : cost(m.dollars))))),
+        h('tfoot', {}, h('tr', {}, h('th', { scope: 'row', colspan: 3 }, t('Gesamt')), h('td', {}, cost(list.reduce((sum, m) => sum + m.dollars, 0))))))
+        : h('p', { class: 'quiet' }, t('Noch nichts verbraucht.'))),
+      list.length > 0 && h('p', { class: 'quiet small' }, [t('Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.'), list.some(m => m.missing) && t('Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.')].filter(Boolean).join(' '))));
 }
 const usd = (n, digits) => n.toLocaleString(language, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: digits });
 const LONG = 900, later = []; // every mood stays long enough to be seen, the next ones wait
