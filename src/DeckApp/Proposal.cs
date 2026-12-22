@@ -46,8 +46,10 @@ sealed class KeyChange
 sealed class BlockChange
 {
     public string Id { get; set; } = "";
-    /// <summary>The whole code. Without code and edits the block is deleted.</summary>
+    /// <summary>The whole code. Without code, copy and edits the block is deleted.</summary>
     public string? Code { get; set; }
+    /// <summary>Instead of code: id of one of the same kind, own or built-in, that this one becomes a copy of. Edits then change the copy.</summary>
+    public string? Copy { get; set; }
     public List<CodeEdit>? Edits { get; set; }
 }
 
@@ -170,6 +172,15 @@ sealed partial class Proposal
     {
         static void Check(bool ok, string problem) { if (!ok) throw new InvalidDataException(problem); }
 
+        // What it is a copy of stays as it is. From here on only the code counts, also for the page.
+        static void Take(BlockChange change, string where, Func<string, string?> codeOf)
+        {
+            if (string.IsNullOrEmpty(change.Copy)) return;
+            Check(string.IsNullOrEmpty(change.Code), $"{where}: send either code or copy");
+            change.Code = codeOf(change.Copy) ?? throw new InvalidDataException($"{where}: '{change.Copy}' to copy does not exist");
+            change.Copy = null;
+        }
+
         Check(Pages.Count + Keys.Count + Blocks.Count + Actions.Count + Situations.Count + Settings.Count > 0, "The change is empty");
         var config = JsonSerializer.Deserialize<Config>(JsonSerializer.Serialize(current))!;
         foreach (var change in Pages)
@@ -187,6 +198,7 @@ sealed partial class Proposal
             var where = $"Block '{change.Id}'";
             Check(BlockId().IsMatch(change.Id), $"{where}: the id must start with 'own' followed by letters or digits");
             var old = config.Blocks.Find(b => b.Id == change.Id);
+            Take(change, where, id => config.CodeOf(id, config.Settings.Style));
             (change.Code, change.Edits) = (Changed(where, old?.Code, change.Code, change.Edits), null);
             if (change.Code == null)
             {
@@ -203,6 +215,7 @@ sealed partial class Proposal
             var where = $"Action '{change.Id}'";
             Check(ActionId().IsMatch(change.Id), $"{where}: the id must start with 'act' followed by letters or digits");
             var old = config.Actions.Find(a => a.Id == change.Id);
+            Take(change, where, id => config.Actions.Find(a => a.Id == id)?.Code);
             (change.Code, change.Edits) = (Changed(where, old?.Code, change.Code, change.Edits), null);
             if (change.Code == null)
             {
@@ -220,6 +233,7 @@ sealed partial class Proposal
             bool shipped = DeckApp.Situations.ShippedIds.Contains(change.Id);
             Check(shipped || SituationId().IsMatch(change.Id), $"{where}: the id must start with 'sit' followed by letters or digits, or be the one of a built-in situation");
             var old = config.Situations.Find(s => s.Id == change.Id);
+            Take(change, where, id => config.Situations.Find(s => s.Id == id)?.Code ?? (DeckApp.Situations.ShippedIds.Contains(id) ? DeckApp.Situations.ShippedCode(id) : null));
             (change.Code, change.Edits) = (Changed(where, old?.Code ?? (shipped ? DeckApp.Situations.ShippedCode(change.Id) : null), change.Code, change.Edits), null);
             if (change.Code == null)
             {
