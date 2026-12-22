@@ -25,7 +25,7 @@ sealed class McpServer(Engine engine, Func<Task<Config>> current, Func<Proposal,
     [
         ("get_guide", "How blocks, keys, actions and pages of the Stream Deck are made. Read it before the first change.", Nothing),
         ("get_setup", "The current pages with their keys, the code of the own blocks and own actions, the list of built-in blocks, images and the sensors of the PC with their values. Long code is cut.", Nothing),
-        ("get_code", "The whole code of a block or an own action, or the scene of a page.", () => Proposal.CodeSchema),
+        ("get_code", "The code of a block or an own action, or the scene of a page. Very long code comes as its beginning with an outline.", () => Proposal.CodeSchema),
         ("read_source", "Reads a file, web address or program once and returns what file(), web() or program() gives in the code of a block. With sensor it searches the sensors.", () => Proposal.SourceSchema),
         ("get_picture", "A picture of a page as it looks on the deck. Use it to check your work. pretend changes what the keys see of the PC, for example {\"locked\":true}, and seconds lets everything that moves run first.", () => (JsonObject)JsonNode.Parse("""
             {"type":"object","properties":{"page":{"type":"string","description":"Id of the page, default without it"},"seconds":{"type":"number","description":"0 to 120, how long moving keys run before the picture is taken"},"pretend":{"type":"object","description":"Members of pc, see the guide"},"press":{"type":"integer","description":"Number of a key that is pressed one second before the picture"}}}

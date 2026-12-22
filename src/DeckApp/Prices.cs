@@ -66,13 +66,14 @@ static class Prices
     /// <summary>The dollars of one request to a chat model, null when its price is not known.</summary>
     /// <param name="input">All of the input, the cached and the newly cached part included.</param>
     /// <param name="prompt">The whole input of the request, above 100k tokens some models cost more.</param>
-    public static double? Chat(string model, long input, long cached, long written, long output, long prompt)
+    /// <param name="kept">The part of written that is kept for an hour, which costs twice the input.</param>
+    public static double? Chat(string model, long input, long cached, long written, long output, long prompt, long kept = 0)
     {
         if (Of(model) is not { } p || Price(p, "input_cost_per_token") is null) return null;
         bool big = prompt > 100_000;
         double fresh = Price(p, "input_cost_per_token", big) ?? 0;
         return (input - cached - written) * fresh + cached * (Price(p, "cache_read_input_token_cost", big) ?? fresh)
-            + written * (Price(p, "cache_creation_input_token_cost", big) ?? fresh) + output * (Price(p, "output_cost_per_token", big) ?? 0);
+            + kept * 2 * fresh + (written - kept) * (Price(p, "cache_creation_input_token_cost", big) ?? fresh) + output * (Price(p, "output_cost_per_token", big) ?? 0);
     }
 
     /// <summary>The dollars of a recording that was written down.</summary>

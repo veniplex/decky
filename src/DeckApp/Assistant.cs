@@ -80,7 +80,7 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     readonly List<Tool> _tools =
     [
         new("read_source", "Reads a file, web address or program once, or searches the sensors, and returns what it contains.", Proposal.SourceSchema),
-        new("get_code", "The whole code of another block, as an example.", (JsonObject)JsonNode.Parse("""{"type":"object","properties":{"block":{"type":"string","description":"Id of an own or a built-in block"}},"required":["block"]}""")!),
+        new("get_code", "The code of a block or an own action, or the scene of a page. Very long code comes as its beginning with an outline.", Proposal.CodeSchema),
         new("change", "Changes the block. Reports what does not work, then correct it and call it again.", (JsonObject)JsonNode.Parse("""
             {"type":"object","properties":{
               "text":{"type":"string","description":"One or two short sentences for the user, in their language: what is different now"},
@@ -108,6 +108,8 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
         public readonly Provider Provider = provider;
         public readonly string Model = model;
         public string? Known;
+        /// <summary>The AI changed something since then, so it is told what became of it.</summary>
+        public bool Changed;
     }
     Talk? _talk;
     readonly HashSet<(string, string)> _allowed = [];
@@ -139,14 +141,16 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     {
         var provider = Provider.Of(config.Settings);
         if (!provider.Ready || (picked ?? config.Settings.AiModel) is not { Length: > 0 } model) return new("", Error: T("Die KI ist noch nicht eingerichtet."));
-        string place = "page:" + page, setup = Proposal.Describe(config, engine, true);
+        string place = "page", setup = Proposal.Describe(config, engine, true);
         var talk = _talk;
         bool begin = talk == null || talk.Place != place || talk.Provider != provider || talk.Model != model;
         if (begin)
             _talk = talk = new(place, new Chat(provider, model, Proposal.Guide + PageRules + AppRules, [.. _tools.Where(t => t.Name is not ("change" or "get_setup"))]) { Used = now => used(Conversations.One, now) }, provider, model);
         var open = config.FindPage(page);
         wish = $"{(begin ? Conversations.Before(Conversations.One) : "")}The user looks at the page '{page}' ({open?.Name}).\nWish of the user:\n{wish}";
-        if (talk!.Known != setup) wish = $"{About(config)}\nThe setup now:\n{setup}\n\n{wish}";
+        if (talk!.Known == null) wish = $"{About(config)}\nThe setup now:\n{setup}\n\n{wish}";
+        else if (talk.Known != setup) wish = $"The setup is different since you saw it last, by your change or by the user. What is not listed is as before:\n{Proposal.Changes(talk.Known, setup)}\n\n{wish}";
+        else if (talk.Changed) wish = $"The setup is still as you saw it last, your change is not part of it.\n\n{wish}";
         if (config.Settings.AiAsk) wish += Offer;
         if (spoken) wish += Aloud(config.Settings);
         var chat = talk.Chat;
@@ -158,7 +162,7 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
             for (int round = 0; round < MaxRounds; round++)
             {
                 var (text, calls) = await chat.Next(stop, Tell);
-                if (calls.Count == 0) { talk.Known = setup; return new(text.Trim()); }
+                if (calls.Count == 0) { (talk.Known, talk.Changed) = (setup, false); return new(text.Trim()); }
                 Reply? made = null;
                 var results = new List<(ToolCall, string, bool)>();
                 foreach (var call in calls)
@@ -188,14 +192,14 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
                 }
                 chat.Answer(results);
                 if (made == null) continue;
-                talk.Known = null; // the setup is different now, the next wish brings it again
+                (talk.Known, talk.Changed) = (setup, true); // the next wish brings what is different then
                 return made;
             }
             throw new InvalidDataException(T("Die KI hat keine Lösung gefunden. Beschreib deinen Wunsch etwas anders."));
         }
         catch (Exception e)
         {
-            if (stop.IsCancellationRequested && chat.Cut()) { talk.Known = setup; return new(""); }
+            if (stop.IsCancellationRequested && chat.Cut()) { (talk.Known, talk.Changed) = (setup, false); return new(""); }
             undo();
             if (chat.Empty) _talk = null;
             if (stop.IsCancellationRequested) return new("");
@@ -354,7 +358,7 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     {
         var provider = Provider.Of(config.Settings);
         if (!provider.Ready || config.Settings.AiModel is not { Length: > 0 } model) return [];
-        var chat = new Chat(provider, model, IdeaRules, IdeaTools) { Quick = true, Used = now => used(Conversations.One, now) }; // three short lines need no long thinking
+        var chat = new Chat(provider, model, IdeaRules, IdeaTools) { Quick = true, Once = true, Used = now => used(Conversations.One, now) }; // three short lines need no long thinking
         var what = kind switch { "page" => "the overview of the whole deck, where you can help with everything: keys, whole pages and actions, so let the ideas be of different kinds. The open page is", "action" => "an own action in the editor", "situation" => "a situation at the PC in the editor, which keys and pages can react to", _ => "a key in the editor" };
         chat.Say(Conversations.Before(Conversations.One, true) + $"{About(config)}\nThe user is at {what}: {name}\n" + (code.Length > 0 ? $"Its code:\n{(code.Length > 8000 ? code[..8000] : code)}" : $"The setup:\n{Proposal.Describe(config, engine, brief: true)}"));
         try
