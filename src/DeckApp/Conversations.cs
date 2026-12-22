@@ -31,11 +31,13 @@ static class Conversations
         catch (Exception e) { Log.Write($"{Path.GetFileName(path)}: {e.Message}"); }
     }
 
-    /// <summary>Adds what a request at a place cost. Gives what the conversation there cost altogether: input, the cached part of it, output.</summary>
+    /// <summary>Adds what a request at a place cost. Gives what the conversation there cost altogether: input, the cached part of it, output,
+    /// the dollars and 1 when a price was missing.</summary>
     public static JsonNode Count(string place, Tokens now)
     {
-        long Sum(int i, long more) => ((long?)(Used[place] as JsonArray)?.ElementAtOrDefault(i) ?? 0) + more;
-        var sum = new JsonArray(Sum(0, now.Input), Sum(1, now.Cached), Sum(2, now.Output));
+        var was = Used[place] as JsonArray;
+        long Sum(int i, long more) => ((long?)was?.ElementAtOrDefault(i) ?? 0) + more;
+        var sum = new JsonArray(Sum(0, now.Input), Sum(1, now.Cached), Sum(2, now.Output), ((double?)was?.ElementAtOrDefault(3) ?? 0) + (now.Dollars ?? 0), now.Dollars == null ? 1 : Sum(4, 0));
         Used.Remove(place); // the latest one goes to the end, the oldest ones fall out
         Used[place] = sum;
         while (Used.Count > MaxPlaces * 2) Used.RemoveAt(0);

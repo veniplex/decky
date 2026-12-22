@@ -921,6 +921,8 @@
   "Geht mit jedem Dienst, der Sprache wie OpenAI aufschreibt, auch mit einem auf deinem PC.": "Toimii kaikkien palvelujen kanssa, jotka muuttavat puheen tekstiksi kuten OpenAI, myös omalla tietokoneellasi.",
   "Gerade jetzt": "Juuri nyt",
   "Gesprochenes sofort abschicken": "Lähetä puhuttu heti",
+  "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "Kustannukset on arvioitu tokeneista ja listahinnoista. Palveluntarjoajan lasku voi poiketa.",
+  "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "Joidenkin mallien hinta puuttuu, niitä ei lasketa mukaan.",
   "Mitschreiben im Sprachmodus": "Kirjoitus puhetilassa",
   "Wie das Modell für Sprache": "Kuten puheen malli",
   "Modell für die Stimme": "Äänen malli",

@@ -921,6 +921,8 @@
   "Geht mit jedem Dienst, der Sprache wie OpenAI aufschreibt, auch mit einem auf deinem PC.": "Funciona con cualquier servicio que transcriba la voz como OpenAI, también con uno en tu PC.",
   "Gerade jetzt": "Ahora mismo",
   "Gesprochenes sofort abschicken": "Enviar enseguida lo que se dice",
+  "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "Los costes son una estimación a partir de los tokens y los precios de lista. La factura del proveedor puede variar.",
+  "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "Falta el precio de algunos modelos, no se cuentan.",
   "Mitschreiben im Sprachmodus": "Transcribir en el modo de voz",
   "Wie das Modell für Sprache": "Como el modelo de voz",
   "Modell für die Stimme": "Modelo para la voz",

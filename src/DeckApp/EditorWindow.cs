@@ -63,7 +63,8 @@ sealed class EditorWindow : OwnFrame
         (_store, _main, _hub, _mcp) = (store, engine, hub, mcp);
         _preview = new Engine(store.Current.ForDeck(_deck), withDeck: false, engine.Sensors) { Covered = Mirrored };
         _assistant = new Assistant(engine, MayRead, Operate, Working, (place, now) => OnWindowThread(() => Send(new { type = "aiUsed", used = Conversations.Count(place, now) })));
-        _spoken = new Live(item => OnWindowThread(() => Send(item)));
+        _spent = dollars => OnWindowThread(() => Send(new { type = "aiUsed", used = Conversations.Count(Conversations.One, new(0, 0, 0, dollars)) }));
+        _spoken = new Live(item => OnWindowThread(() => Send(item)), _spent);
         engine.Sensors.HelperChanged += SendHelper;
         Text = "Decky";
         Icon = Program.AppIcon(new Size(32, 32));
@@ -277,7 +278,7 @@ sealed class EditorWindow : OwnFrame
                 case "talk": Conversations.Set(Conversations.One, message.Text); Answer(id, null); break;
                 case "aiState": Answer(id, await AiState(message.Provider!, message.Address, message.Key)); break;
                 case "speech": // a problem is an answer too, the page shows it where the user talks
-                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 32000.0:0.0} s gave {said.Length} characters"); Answer(id, new { text = said }); }
+                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 32000.0:0.0} s gave {said.Length} characters"); _spent(Prices.Heard(Current.Settings.SpeechModel ?? "", sound.Length / 32000.0)); Answer(id, new { text = said }); }
                     catch (Exception problem) { Log.Write($"Speech failed: {problem.Message}"); Answer(id, new { error = Assistant.Explain(problem) }); }
                     break;
                 case "liveOpen": _spoken.Open(Current.Settings, message.On, message.Key); Answer(id, null); break;
@@ -289,7 +290,13 @@ sealed class EditorWindow : OwnFrame
                 case "liveClose": _spoken.Dispose(); Answer(id, null); break;
                 case "voices": System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:speech") { UseShellExecute = true }); Answer(id, null); break; // where Windows installs more voices
                 case "say":
-                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(60)); Answer(id, new { audio = Convert.ToBase64String(await Speech.Say(Current.Settings, message.Key!, message.Text!, late.Token)) }); }
+                    try
+                    {
+                        using var late = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                        var audio = await Speech.Say(Current.Settings, message.Key!, message.Text!, late.Token);
+                        _spent(Prices.Read(Speech.ReaderOf(Current.Settings), message.Text!, Prices.Mp3Seconds(audio)));
+                        Answer(id, new { audio = Convert.ToBase64String(audio) });
+                    }
                     catch (Exception problem) { Log.Write($"Voice: {problem.Message}"); Answer(id, new { error = Assistant.Explain(problem) }); }
                     break;
                 case "copy": Clipboard.SetText(message.Text!); Answer(id, null); break;
@@ -422,6 +429,8 @@ sealed class EditorWindow : OwnFrame
 
     /// <summary>The lines of a spoken conversation, only open while the microphone is on or Decky speaks.</summary>
     readonly Live _spoken;
+    /// <summary>Counts the dollars of talking, which has no tokens to show.</summary>
+    readonly Action<double?> _spent;
     (string What, long At) _worked;
     (string What, string Detail, int Lines)? _held;
     /// <summary>Shows in the chat what the AI does. It tells with every word, so only some of it goes to the page.</summary>
@@ -455,6 +464,7 @@ sealed class EditorWindow : OwnFrame
         string? error = null;
         if (provider.Ready)
         {
+            Prices.Refresh();
             try
             {
                 using var late = new CancellationTokenSource(TimeSpan.FromSeconds(20));

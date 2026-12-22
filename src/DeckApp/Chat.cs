@@ -120,8 +120,8 @@ sealed record Provider(string Kind, string Address, string? Key)
     }
 }
 
-/// <summary>Input counts everything that was sent, Cached is the part of it the service still knew, which costs less.</summary>
-sealed record Tokens(long Input, long Cached, long Output);
+/// <summary>Input counts everything that was sent, Cached is the part of it the service still knew, which costs less. Dollars is an estimate, null when the price is not known.</summary>
+sealed record Tokens(long Input, long Cached, long Output, double? Dollars = 0);
 
 /// <summary>What the AI does right now: think, text or the name of the tool it writes the input for. Text is what it says so far, lines counts the input.</summary>
 sealed record Progress(string What, string Text = "", int Lines = 0);
@@ -138,6 +138,12 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
     /// <summary>Hears what every request costs, as soon as the service tells it.</summary>
     public Action<Tokens>? Used;
     static long Number(JsonNode? node) => node is JsonValue v && v.TryGetValue(out long n) ? n : 0;
+    long _prompt;
+    void Count(long input, long cached, long written, long output)
+    {
+        if (input > 0) _prompt = input;
+        Used?.Invoke(new(input, cached, output, Prices.Chat(model, input, cached, written, output, _prompt)));
+    }
     string _said = "";
     /// <summary>Keeps what the AI said so far when the user interrupts it, so both know of it. Gives false when there was nothing yet.</summary>
     public bool Cut()
@@ -207,7 +213,8 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
                 case "message_start":
                     if ((item["message"] as JsonObject)?["usage"] is not JsonObject sent) break;
                     long known = Number(sent["cache_read_input_tokens"]); // is not part of input_tokens
-                    Used?.Invoke(new(Number(sent["input_tokens"]) + Number(sent["cache_creation_input_tokens"]) + known, known, 0));
+                    long writes = Number(sent["cache_creation_input_tokens"]);
+                    Count(Number(sent["input_tokens"]) + writes + known, known, writes, 0);
                     break;
                 case "content_block_start": // the blocks come one after the other and are put together again as they were
                     while (content.Count <= at) content.Add(null);
@@ -238,7 +245,7 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
                 case "error": throw new InvalidDataException($"{T("Der Anbieter hat gerade eine Störung. Versuch es gleich noch einmal.")} {item["error"]?["message"]}".Trim());
             }
         }, stop);
-        Used?.Invoke(new(0, 0, written));
+        Count(0, 0, 0, written);
         if (end == null) throw new HttpRequestException("The answer broke off");
         CheckEnd(end);
         _history.Add(new JsonObject { ["role"] = "assistant", ["content"] = content.DeepClone() });
@@ -274,7 +281,7 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
             }
         }, stop);
         if (answer == null) throw new HttpRequestException("The answer broke off");
-        if (answer["usage"] is JsonObject used) Used?.Invoke(new(Number(used["input_tokens"]), Number((used["input_tokens_details"] as JsonObject)?["cached_tokens"]), Number(used["output_tokens"])));
+        if (answer["usage"] is JsonObject used) Count(Number(used["input_tokens"]), Number((used["input_tokens_details"] as JsonObject)?["cached_tokens"]), 0, Number(used["output_tokens"]));
         CheckEnd((string?)(answer["incomplete_details"] as JsonObject)?["reason"]);
         var output = answer["output"]!.AsArray();
         foreach (var item in output) _history.Add(item!.DeepClone());
@@ -291,7 +298,7 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
             ["model"] = model, ["messages"] = messages,
             ["tools"] = new JsonArray([.. tools.Select(t => new JsonObject { ["type"] = "function", ["function"] = new JsonObject { ["name"] = t.Name, ["description"] = t.Description, ["parameters"] = t.Schema.DeepClone() } })]),
         }, stop);
-        if (answer["usage"] is JsonObject used) Used?.Invoke(new(Number(used["prompt_tokens"]), Number((used["prompt_tokens_details"] as JsonObject)?["cached_tokens"]), Number(used["completion_tokens"])));
+        if (answer["usage"] is JsonObject used) Count(Number(used["prompt_tokens"]), Number((used["prompt_tokens_details"] as JsonObject)?["cached_tokens"]), 0, Number(used["completion_tokens"]));
         var choice = answer["choices"]![0]!;
         CheckEnd((string?)choice["finish_reason"]);
         var message = choice["message"]!;

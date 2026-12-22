@@ -921,6 +921,8 @@
   "Geht mit jedem Dienst, der Sprache wie OpenAI aufschreibt, auch mit einem auf deinem PC.": "Funziona con ogni servizio che trascrive la voce come OpenAI, anche con uno sul tuo PC.",
   "Gerade jetzt": "In questo momento",
   "Gesprochenes sofort abschicken": "Invia subito quello che dici",
+  "Die Kosten sind geschätzt, aus den Token und den Listenpreisen. Die Rechnung des Anbieters kann abweichen.": "I costi sono stimati dai token e dai prezzi di listino. La fattura del fornitore può essere diversa.",
+  "Für manche Modelle fehlt der Preis, sie sind nicht mitgezählt.": "Manca il prezzo di alcuni modelli, non vengono contati.",
   "Mitschreiben im Sprachmodus": "Trascrizione in modalità voce",
   "Wie das Modell für Sprache": "Come il modello per il parlato",
   "Modell für die Stimme": "Modello per la voce",

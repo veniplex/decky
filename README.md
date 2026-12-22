@@ -132,7 +132,7 @@ In `%USERPROFILE%\.deckapp`, as a readable text file. The settings can save and 
 <details>
 <summary><b>What goes over the internet?</b></summary>
 
-The weather for the place you entered ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), a look at this page for a new version, and whatever your own keys and your AI do.
+The weather for the place you entered ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), a look at this page for a new version, while you use the AI once a week the [price list of LiteLLM](https://github.com/BerriAI/litellm) for the estimated costs, and whatever your own keys and your AI do.
 </details>
 
 <details>
