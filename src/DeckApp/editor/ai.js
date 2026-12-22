@@ -322,7 +322,7 @@ export function chatPanel() {
       log.map((e, i) => e.me ? h('p', { class: cx('me', isNew(i) && 'new') }, e.me) : e.error ? said(h('p', { class: 'error', role: 'alert' }, e.error))
         : e.ask ? said(h('div', { class: 'offer' }, h('p', {}, ASK[e.ask.source]), h('pre', {}, e.ask.where), h('div', { class: 'two' }, button(t('Nicht erlauben'), () => allow(false)), button(t('Erlauben'), () => allow(true), 'wide main'))))
           : answerOf(e, i, i === log.length - 1 ? 'last' : i >= log.length - 4, isNew(i) && 'new', e === glad ? 'glad' : i === log.length - 1 ? 'rest' : 'still')),
-      works && !log.at(-1)?.ask && !S.voice && workLine(),
+      works && !log.at(-1)?.ask && !(S.voice && toldOf(S.thinking)) && workLine(),
       works && S.voice && toldOf(S.thinking) && said(h('p', {}, readAlong(toldOf(S.thinking))), '', 'rest'),
       S.voice?.text && h('p', { class: 'me live', key: 'live' }, S.voice.text),
       log.length > 0 && suggested('in')),
