@@ -337,11 +337,13 @@ sealed partial class Proposal
     static string Short(string code) => code.Length <= LongCode ? code : $"{code[..400]}\n… ({code.Length} characters, read all of it with get_code before you change it)";
 
     /// <summary>The sensors with their values, one per line.</summary>
-    public static IEnumerable<string> SensorsOf(Engine engine) => engine.Sensors.Available().Select(s => $"{s.Id} | {s.Group}, {s.Name}: {engine.Sensors.Get(s.Id)?.ToString("0.#", CultureInfo.InvariantCulture)} {s.Unit}");
+    /// <summary>Without the values, which change all the time: the setup stays the same, so it is sent once and the provider can cache it. read_source gives the values.</summary>
+    public static IEnumerable<string> SensorsOf(Engine engine) => engine.Sensors.Available().Select(s => $"{s.Id} | {s.Group}, {s.Name} ({s.Unit})");
 
     /// <summary>The current setup for the AI.</summary>
     /// <param name="settings">Also the settings that Decky may change.</param>
-    public static string Describe(Config config, Engine engine, bool settings = false) => JsonSerializer.Serialize(new
+    /// <param name="brief">Only what is needed to think of ideas: no code and no sensors.</param>
+    public static string Describe(Config config, Engine engine, bool settings = false, bool brief = false) => JsonSerializer.Serialize(new
     {
         language = config.Settings.Language,
         deck = DeckRegistry.ModelOf(DeckRegistry.Chosen).Describe(),
@@ -350,14 +352,14 @@ sealed partial class Proposal
             p.Id, p.Name, p.When, scene = p.Scene == null ? null : Short(p.Scene),
             keys = p.Keys.OrderBy(k => k.Key).ToDictionary(k => k.Key, k => new { k.Value.Block, options = k.Value.Options.Count == 0 ? null : k.Value.Options, k.Value.Style, k.Value.Press, k.Value.Hold, k.Value.Double, k.Value.Left, k.Value.Right, k.Value.Tap }),
         }),
-        ownBlocks = config.Blocks.Select(b => new { b.Id, b.From, code = Short(b.Code) }),
-        ownActions = config.Actions.Select(a => new { a.Id, code = Short(a.Code) }),
-        ownSituations = config.Situations.Select(s => new { s.Id, code = Short(s.Code) }),
+        ownBlocks = config.Blocks.Select(b => new { b.Id, b.From, code = brief ? null : Short(b.Code) }),
+        ownActions = config.Actions.Select(a => new { a.Id, code = brief ? null : Short(a.Code) }),
+        ownSituations = config.Situations.Select(s => new { s.Id, code = brief ? null : Short(s.Code) }),
         builtInSituations = DeckApp.Situations.All(config).Where(s => !s.Own).Select(s => $"{s.Id} | {NameOf(s.Code)}"),
         settings = settings ? new JsonObject(((JsonObject)JsonSerializer.SerializeToNode(config.Settings, ForReading)!).Where(s => Allowed.ContainsKey(s.Key)).Select(s => KeyValuePair.Create(s.Key, s.Value?.DeepClone()))) : null,
         builtInBlocks = Library.All().Where(b => !b.Hidden).Select(b => $"{b.Id} | {b.Section}, {b.Name}"),
         images = Renderer.ImageNames(),
-        sensors = SensorsOf(engine),
+        sensors = brief ? null : SensorsOf(engine),
     }, ForReading);
 
     static string NameOf(string situation) { try { return DeckApp.Situations.Script(situation).Name; } catch (ScriptException) { return ""; } }
