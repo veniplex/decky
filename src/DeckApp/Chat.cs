@@ -139,14 +139,16 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
     const int MaxTokens = 64000; // thinking counts too, and a big change is long. Every Claude of now writes that much
     /// <summary>In a spoken conversation the answer has to come soon, so the AI thinks less.</summary>
     public bool Quick;
+    /// <summary>Only one request: the service need not remember it for a next one, which would cost more.</summary>
+    public bool Once;
     /// <summary>Hears what every request costs, as soon as the service tells it.</summary>
     public Action<Tokens>? Used;
     static long Number(JsonNode? node) => node is JsonValue v && v.TryGetValue(out long n) ? n : 0;
     long _prompt;
-    void Count(long input, long cached, long written, long output)
+    void Count(long input, long cached, long written, long output, long kept = 0)
     {
         if (input > 0) _prompt = input;
-        Used?.Invoke(new(input, cached, output, Prices.Chat(model, input, cached, written, output, _prompt), model));
+        Used?.Invoke(new(input, cached, output, Prices.Chat(model, input, cached, written, output, _prompt, kept), model));
     }
     string _said = "";
     /// <summary>Keeps what the AI said so far when the user interrupts it, so both know of it. Gives false when there was nothing yet.</summary>
@@ -203,13 +205,19 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
         string? end = null;
         int lines = 0;
         long written = 0;
-        await provider.Stream("messages", Hurry("output_config", new JsonObject
+        // The service remembers the rules and tools on their own and the conversation up to here, so only what is new costs the full price.
+        // For an hour, because people try a change on the deck before they write again, and five minutes are over soon.
+        JsonObject Keep() => new() { ["type"] = "ephemeral", ["ttl"] = "1h" };
+        var rules = new JsonObject { ["type"] = "text", ["text"] = system };
+        if (!Once) rules["cache_control"] = Keep();
+        var body = new JsonObject
         {
             ["stream"] = true,
-            ["model"] = model, ["max_tokens"] = MaxTokens, ["system"] = system, ["messages"] = _history.DeepClone(),
-            ["cache_control"] = new JsonObject { ["type"] = "ephemeral" },
+            ["model"] = model, ["max_tokens"] = MaxTokens, ["system"] = new JsonArray(rules), ["messages"] = _history.DeepClone(),
             ["tools"] = new JsonArray([.. tools.Select(t => new JsonObject { ["name"] = t.Name, ["description"] = t.Description, ["input_schema"] = t.Schema.DeepClone(), ["eager_input_streaming"] = true })]),
-        }), item =>
+        };
+        if (!Once) body["cache_control"] = Keep();
+        await provider.Stream("messages", Hurry("output_config", body), item =>
         {
             int at = (int?)item["index"] ?? 0;
             switch ((string?)item["type"])
@@ -218,7 +226,7 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
                     if ((item["message"] as JsonObject)?["usage"] is not JsonObject sent) break;
                     long known = Number(sent["cache_read_input_tokens"]); // is not part of input_tokens
                     long writes = Number(sent["cache_creation_input_tokens"]);
-                    Count(Number(sent["input_tokens"]) + writes + known, known, writes, 0);
+                    Count(Number(sent["input_tokens"]) + writes + known, known, writes, 0, Number((sent["cache_creation"] as JsonObject)?["ephemeral_1h_input_tokens"]));
                     break;
                 case "content_block_start": // the blocks come one after the other and are put together again as they were
                     while (content.Count <= at) content.Add(null);

@@ -333,8 +333,8 @@ sealed partial class Proposal
     }
 
     const int LongCode = 3000;
-    /// <summary>Long code is cut to its beginning, the tool get_code returns all of it.</summary>
-    static string Short(string code) => code.Length <= LongCode ? code : $"{code[..400]}\n… ({code.Length} characters, read all of it with get_code before you change it)";
+    /// <summary>Long code is cut to its beginning, the tool get_code returns the rest. The version tells a change that is not in the part to be seen.</summary>
+    static string Short(string code) => code.Length <= LongCode ? code : $"{code[..400]}\n… ({code.Length} characters, version {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(code)))[..6]}, read it with get_code before you change it)";
 
     /// <summary>The sensors with their values, one per line.</summary>
     /// <summary>Without the values, which change all the time: the setup stays the same, so it is sent once and the provider can cache it. read_source gives the values.</summary>
@@ -362,12 +362,76 @@ sealed partial class Proposal
         sensors = brief ? null : SensorsOf(engine),
     }, ForReading);
 
+    /// <summary>What is different between two setups from Describe, so the AI need not read all of it again: what is new or changed as a whole, and what is gone.</summary>
+    public static string Changes(string before, string now)
+    {
+        var (old, next) = ((JsonObject)JsonNode.Parse(before)!, (JsonObject)JsonNode.Parse(now)!);
+        var (changed, gone) = (new JsonObject(), new JsonObject());
+        static string Id(JsonNode? item) => item is JsonObject o ? o["id"]?.ToString() ?? "" : item?.ToString() ?? "";
+        foreach (var name in old.Select(p => p.Key).Union(next.Select(p => p.Key)).ToList())
+        {
+            var (was, value) = (old[name], next[name]);
+            if (JsonNode.DeepEquals(was, value)) continue;
+            if (value == null) { gone[name] = "all"; continue; }
+            if (was is not JsonArray a || value is not JsonArray b) { changed[name] = value.DeepClone(); continue; }
+            var (ids, had) = (b.Select(Id).ToList(), a.Select(Id).ToList());
+            var other = b.Where(x => !a.Any(y => JsonNode.DeepEquals(x, y))).Select(x => x?.DeepClone()).ToArray();
+            var lost = had.Except(ids).ToArray();
+            if (other.Length > 0) changed[name] = new JsonArray(other);
+            if (lost.Length > 0) gone[name] = new JsonArray([.. lost.Select(x => (JsonNode?)x)]);
+            if (!had.Intersect(ids).SequenceEqual(ids.Intersect(had))) changed[name + "Order"] = new JsonArray([.. ids.Select(x => (JsonNode?)x)]);
+        }
+        return new JsonObject { ["changed"] = changed, ["gone"] = gone }.ToJsonString(ForReading);
+    }
+
     static string NameOf(string situation) { try { return DeckApp.Situations.Script(situation).Name; } catch (ScriptException) { return ""; } }
 
-    /// <summary>Whole code for the tool get_code.</summary>
+    const int BigCode = 24_000, Beginning = 9_000;
+    /// <summary>
+    /// Code for the tool get_code. A very long one, such as a buddy, comes as its beginning with an outline of the rest: what the AI
+    /// read once is sent along with everything the user says after it.
+    /// </summary>
     public static string CodeOf(Config config, JsonObject input)
     {
-        if (input["block"]?.ToString() is { Length: > 0 } id) return config.CodeOf(id) ?? throw new InvalidDataException($"Block '{id}' does not exist");
+        var code = WholeCode(config, input);
+        int Line(string name) => input[name] is JsonValue v && v.TryGetValue(out int n) ? n : 0;
+        var (find, from, to) = (input["find"]?.ToString() ?? "", Line("from"), Line("to"));
+        if (code.Length <= BigCode && find == "" && from <= 0 && to <= 0) return code;
+        var lines = code.Split('\n');
+        string Part(int first, int last) => $"Lines {first + 1} to {last + 1}:\n{string.Join('\n', lines[first..(last + 1)])}";
+        string Until(int first, int last)
+        {
+            int end = first;
+            for (int size = lines[first].Length; end < last && (size += lines[end + 1].Length + 1) <= BigCode; end++) { }
+            return Part(first, end) + (end < last ? $"\n… go on with from {end + 2}" : "");
+        }
+        if (find != "")
+        {
+            var hits = Enumerable.Range(0, lines.Length).Where(i => lines[i].Contains(find, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (hits.Count == 0) return $"'{find}' is not in the code. It has {lines.Length} lines.";
+            var parts = new List<(int First, int Last)>();
+            foreach (int i in hits.Take(12))
+            {
+                int first = Math.Max(0, i - 2), last = Math.Min(lines.Length - 1, i + 2);
+                if (parts.Count > 0 && first <= parts[^1].Last + 1) parts[^1] = (parts[^1].First, last); else parts.Add((first, last));
+            }
+            return string.Join("\n\n", parts.Select(p => Part(p.First, p.Last))) + (hits.Count > 12 ? $"\n\n… and {hits.Count - 12} more lines with it" : "");
+        }
+        if (from > 0 || to > 0)
+        {
+            int first = Math.Max(from, 1) - 1, last = Math.Min(to > 0 ? to : lines.Length, lines.Length) - 1;
+            return first <= last ? Until(first, last) : throw new InvalidDataException($"The code has {lines.Length} lines");
+        }
+        int begin = 0;
+        for (int size = lines[0].Length; begin + 1 < lines.Length && (size += lines[begin + 1].Length + 1) <= Beginning; begin++) { }
+        var outline = Enumerable.Range(begin + 1, lines.Length - begin - 1).Where(i => TopLevel().IsMatch(lines[i])).Select(i => $"{i + 1}: {(lines[i].Length > 90 ? lines[i][..90] + "…" : lines[i])}");
+        return $"The code is long: {code.Length} characters in {lines.Length} lines. This is its beginning and what the rest defines. Read more of it only where you need it, with from and to or with find.\n{Part(0, begin)}\n\nThe rest, with the numbers of the lines:\n{string.Join('\n', outline)}";
+    }
+    [GeneratedRegex(@"^(const|let|function|async function|class|key\(|//)\W?")] private static partial Regex TopLevel();
+
+    static string WholeCode(Config config, JsonObject input)
+    {
+        if (input["block"]?.ToString() is { Length: > 0 } id) return config.CodeOf(id, config.Settings.Style) ?? throw new InvalidDataException($"Block '{id}' does not exist");
         if (input["action"]?.ToString() is { Length: > 0 } action) return config.Actions.Find(a => a.Id == action)?.Code ?? throw new InvalidDataException($"Action '{action}' does not exist");
         var page = config.FindPage(input["page"]?.ToString() ?? Config.DefaultPage) ?? throw new InvalidDataException($"Page '{input["page"]}' does not exist");
         return page.Scene is { } scene ? Library.SceneOf(scene) : throw new InvalidDataException("This page has no scene");
@@ -377,7 +441,10 @@ sealed partial class Proposal
         {"type":"object","properties":{
           "block":{"type":"string","description":"Id of an own or a built-in block"},
           "action":{"type":"string","description":"Id of an own action"},
-          "page":{"type":"string","description":"Id of a page, to get its scene instead"}}}
+          "page":{"type":"string","description":"Id of a page, to get its scene instead"},
+          "find":{"type":"string","description":"Only the lines with this text and those around them"},
+          "from":{"type":"integer","description":"Only from this line on"},
+          "to":{"type":"integer","description":"Only up to this line"}}}
         """)!;
 
     /// <summary>A source to look into, from the input of the tool read_source.</summary>
