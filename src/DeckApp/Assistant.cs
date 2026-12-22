@@ -21,6 +21,7 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
     {
         public string Text { get; set; } = "";
         public string? Code { get; set; }
+        public string? Copy { get; set; }
         public List<CodeEdit>? Edits { get; set; }
     }
 
@@ -85,6 +86,7 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
             {"type":"object","properties":{
               "text":{"type":"string","description":"One or two short sentences for the user, in their language: what is different now"},
               "code":{"type":"string","description":"The whole new code"},
+              "copy":{"type":"string","description":"Instead of code: id of a block, own or built-in, whose code this one takes over. Edits then change it"},
               "edits":{"type":"array","description":"Instead of code: replaces parts of the code. Each old text must occur exactly once","items":{"type":"object","properties":{"old":{"type":"string"},"new":{"type":"string"}},"required":["old","new"]}}},
              "required":["text"]}
             """)!),
@@ -304,6 +306,12 @@ sealed partial class Assistant(Engine engine, Func<string, string, Task<bool>> a
                             if (made?.Change != null) throw new InvalidDataException("Only one change for a wish");
                             working("test", "", 0);
                             var change = call.Input.Deserialize<Change>(Strict)!;
+                            if (change.Copy is { Length: > 0 } source)
+                            {
+                                if (kind != "block") throw new InvalidDataException("copy is only for blocks");
+                                if (change.Code is { Length: > 0 }) throw new InvalidDataException("Send either code or copy");
+                                change.Code = config.CodeOf(source, config.Settings.Style) ?? throw new InvalidDataException($"Block '{source}' does not exist");
+                            }
                             var next = Proposal.Changed("Block", made?.Code ?? code, change.Code, change.Edits) is { Length: > 0 } text2 ? text2.TrimEnd() + "\n" : throw new InvalidDataException("code or edits is missing");
                             var report = kind == "action" ? CheckAction(config, next) : kind == "situation" ? CheckSituation(next) : await Check(config, code, next, stop);
                             made = new(change.Text.Trim(), next);
