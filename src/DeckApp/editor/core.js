@@ -127,7 +127,7 @@ let toastTimer;
 /** A message at the bottom. With canUndo it has a button that takes the last change back. */
 export function toast(text, hint = false, canUndo = false) {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => set({ error: '' }), canUndo ? 9000 : 7000);
+  toastTimer = setTimeout(() => set({ error: '' }), canUndo ? 9000 : hint ? 7000 : Math.min(20000, Math.max(9000, String(text).length * 90))); // long enough to read
   set({ error: text, hint, undoable: canUndo, besides: !canUndo && !!side && sideDoc() !== document && sideDoc().hasFocus() }); // where the user is
 }
 
