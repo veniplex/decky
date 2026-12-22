@@ -25,9 +25,11 @@ namespace DeckSetup
             if (Has("/silent")) return (int)User.Do(remove, new Wishes { Helper = !Has("/nohelper"), Autostart = !Has("/noautostart"), Desktop = Has("/desktop") });
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (args.Length == 4 && args[0] == "/picture") System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(args[3]);
-            using var window = new SetupWindow(remove);
-            if (args.Length == 4 && args[0] == "/picture") { window.Picture(args[1], (Mood)Enum.Parse(typeof(Mood), args[2], true)); return 0; } // to look at it in a test
+            bool picture = args.Length is 4 or 5 && args[0] == "/picture";
+            if (picture) System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(args[3]);
+            using Window window = picture && args.Length == 5 ? new UpdateWindow("1.0.0", new Version(1, 1, 0), args[4] == "helper" ? new Version(1, 0, 0) : null).Show(args[4])
+                : !remove && Places.Installed && !picture && Updater.Helper() is var (helper, present) ? new UpdateWindow(Updater.Installed, helper, present) : new SetupWindow(remove);
+            if (picture) { window.Picture(args[1], (Mood)Enum.Parse(typeof(Mood), args[2], true)); return 0; } // to look at it in a test
             Application.Run(window);
             return 0;
         }

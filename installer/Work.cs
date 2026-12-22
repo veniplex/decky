@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -68,12 +69,12 @@ namespace DeckSetup
         public static bool Autostart { get { using var key = Registry.CurrentUser.OpenSubKey(Run); return key?.GetValue(Places.Name) != null; } }
         public static string Settings => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deckapp");
 
-        public static Result Do(bool remove, Wishes wishes)
+        public static Result Do(bool remove, Wishes wishes, Updater? update = null)
         {
-            var work = remove ? "remove" : $"install {(wishes.Helper ? "helper" : "-")} {(wishes.Desktop ? "desktop" : "-")} \"{WindowsIdentity.GetCurrent().Name}\" \"{Places.Folder}\"";
+            var work = remove ? "remove" : $"install {(wishes.Helper ? "helper" : "-")} {(wishes.Desktop ? "desktop" : "-")} \"{WindowsIdentity.GetCurrent().Name}\" \"{Places.Folder}\" {update?.Pipe ?? "-"}";
             var start = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "/work " + work) { UseShellExecute = true, Verb = "runas" };
             int code;
-            try { using var process = Process.Start(start); process.WaitForExit(); code = process.ExitCode; }
+            try { using var process = Process.Start(start); update?.Follow(process); process.WaitForExit(); code = process.ExitCode; }
             catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223) { return Result.Cancelled; }
             if (code != 0) return Enum.IsDefined(typeof(Result), code) ? (Result)code : Result.Failed;
 
@@ -91,6 +92,7 @@ namespace DeckSetup
                 else if (Directory.Exists(Settings))
                 {
                     if (Directory.Exists(Path.Combine(Settings, "webview"))) Work.Retry(() => Directory.Delete(Path.Combine(Settings, "webview"), true));
+                    if (Directory.Exists(Path.Combine(Settings, "before-update"))) Directory.Delete(Path.Combine(Settings, "before-update"), true);
                     foreach (var file in new[] { "deck.log", "update.txt" }) File.Delete(Path.Combine(Settings, file));
                 }
             }
@@ -135,14 +137,26 @@ namespace DeckSetup
         static bool _stays; // something could not be deleted, so the log keeps why
         static void Log(string text) { try { File.AppendAllText(LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}"); } catch (Exception) { } }
 
+        static StreamReader? _answers;
+        static StreamWriter? _window;
+        static void Say(string text) { try { _window?.WriteLine(text); } catch (IOException) { } }
+        /// <summary>Tells the window of an update the step and waits for its answer. Without a window everything is right.</summary>
+        static bool Ask(string step) { Say(step); try { return _answers?.ReadLine() != "no"; } catch (IOException) { return true; } }
+
         sealed class DownloadFailed(string text, Exception? inner = null) : Exception(text, inner);
 
         public static Result Run(string[] args)
         {
             try
             {
-                if (args.Length == 5 && args[0] == "install" && Places.Free(args[4]))
+                if (args.Length == 6 && args[0] == "install" && Places.Free(args[4]))
                 {
+                    if (args[5] != "-")
+                    {
+                        var pipe = new NamedPipeClientStream(".", args[5], PipeDirection.InOut);
+                        pipe.Connect(10_000);
+                        (_answers, _window) = (new StreamReader(pipe), new StreamWriter(pipe) { AutoFlush = true });
+                    }
                     Places.Folder = args[4];
                     Install(args[1] == "helper", args[2] == "desktop", args[3]);
                 }
@@ -151,13 +165,15 @@ namespace DeckSetup
                 if (args[0] == "remove" && !_stays) File.Delete(LogFile); else Log(args[0] + " done");
                 return Result.Done;
             }
-            catch (DownloadFailed e) { Log(e.ToString()); return Result.Download; }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log(e.ToString()); return Result.InUse; }
-            catch (Exception e) { Log(e.ToString()); return Result.Failed; }
+            catch (DownloadFailed e) { Fail(e); return Result.Download; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(e); return Result.InUse; }
+            catch (Exception e) { Fail(e); return Result.Failed; }
         }
+        static void Fail(Exception e) { Log(e.ToString()); Say($"error {e.GetType().Name}: {e.Message.Replace("\r", "").Replace('\n', ' ')}"); }
 
         static void Install(bool helper, bool desktop, string user)
         {
+            Say("prepare");
             if (!Needs.DotNet) InSafe(safe => Get("https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe", Path.Combine(safe, "dotnet.exe"), "/install /quiet /norestart"));
             if (!Needs.WebView)
                 try { InSafe(safe => Get("https://go.microsoft.com/fwlink/p/?LinkId=2124703", Path.Combine(safe, "webview.exe"), "/silent /install")); }
@@ -167,17 +183,26 @@ namespace DeckSetup
             string fresh = Places.Folder + ".new", old = Places.Folder + ".old";
             foreach (var folder in new[] { fresh, old }) if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(fresh);
+            bool helperOn = Places.HelperOn;
             try
             {
                 Unpack(fresh);
                 QuitApp();
-                // The app offers the helper again if this does not work.
-                helper |= Places.HelperOn;
-                if (Places.HelperOn) Helper("stop");
+                if (!Ask("save")) throw new IOException("The settings could not be saved");
+                Say("install");
+                if (helperOn) Helper("stop");
                 if (Directory.Exists(Places.Folder)) Retry(() => Directory.Move(Places.Folder, old));
                 try { Retry(() => Directory.Move(fresh, Places.Folder)); }
                 catch { if (Directory.Exists(old)) Directory.Move(old, Places.Folder); throw; }
+                if (!Ask("start") && Directory.Exists(old))
+                {
+                    QuitApp();
+                    Retry(() => Directory.Move(Places.Folder, fresh));
+                    Retry(() => Directory.Move(old, Places.Folder));
+                    throw new TimeoutException("The new version did not start");
+                }
             }
+            catch { if (helperOn) Helper("start"); throw; }
             finally { if (Directory.Exists(fresh)) try { Directory.Delete(fresh, true); } catch (IOException) { } }
             try { if (Directory.Exists(old)) Directory.Delete(old, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("old version stays: " + e.Message); }
 
@@ -198,7 +223,9 @@ namespace DeckSetup
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
-            if (helper) Helper("install", user);
+            if (!helper && !helperOn) return;
+            Say("helper");
+            Helper("install", user); // the app offers it again if this does not work
         }
 
         static void Helper(string what, string user = "-") => InSafe(safe => { Unpack(safe, "helper/"); Log($"helper {what}: {Call(Path.Combine(safe, "Decky.SensorHelper.exe"), $"--setup {what} \"{user}\"")}"); });
@@ -248,7 +275,7 @@ namespace DeckSetup
             Registry.LocalMachine.DeleteSubKeyTree(Places.Key, false);
         }
 
-        static void Unpack(string folder, string part = "")
+        public static void Unpack(string folder, string part = "")
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip") ?? throw new InvalidOperationException("The app is missing in this file");
             using var zip = new ZipArchive(stream);
