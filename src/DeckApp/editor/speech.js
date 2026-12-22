@@ -1,7 +1,5 @@
 // Talking instead of typing: records what the user says, the app has it written down by the provider chosen in the settings, see Speech.cs.
 // In voice mode Decky answers with a voice. The microphone is only on while the user sees it: after a click on it, and in voice mode.
-import { buddy } from './buddy.js';
-import { workMood, workWords } from './ai.js';
 import { t, language } from './texts.js';
 import { S, h, set, render, sideDoc, call, toast, cx, icon, iconButton, button, setting } from './core.js';
 
@@ -92,7 +90,6 @@ function showLevel(level) {
   const doc = sideDoc();
   if (!doc) return;
   doc.querySelectorAll('.wave i').forEach((bar, i, all) => { bar.style.height = `${3 + Math.round((levels[levels.length - all.length + i] || 0) * (all.length > 30 ? 25 : 17))}px`; });
-  doc.querySelector('.voicebox')?.style.setProperty('--level', Math.min(1, level * 7).toFixed(2));
 }
 const problemOf = e => e.name === 'NotAllowedError' ? t('Windows lässt die App nicht ans Mikrofon. Erlaub es in den Windows-Einstellungen unter Datenschutz, Mikrofon.')
   : e.name === 'NotFoundError' ? t('Es ist kein Mikrofon da.') : e.name === 'NotReadableError' ? t('Das Mikrofon lässt sich gerade nicht benutzen, vielleicht hat es ein anderes Programm.') : e.message;
@@ -348,7 +345,7 @@ async function tryVoice() {
 }
 
 // ---- Voice mode. The microphone stays on all the time: a pause sends what was said, and speaking again interrupts Decky, whatever it does.
-// S.voice is { hears, writes, asks, speaks, text }, where text is what was understood so far of what the user says now.
+// S.voice is { hears, writes, asks, speaks, muted, text }, where text is what was understood so far of what the user says now.
 
 /** ask sends a wish and gives what Decky answers, or nothing when it failed. cut stops it, and gives whether there was already a part of the answer. */
 export async function talkTo(ask, cut) {
@@ -394,6 +391,11 @@ export async function talkTo(ask, cut) {
   };
   endTalk.now = () => { close?.(); writes.close(); talks?.close(); call('liveClose'); };
   mine.hush = () => talks.hush();
+  /** No sound goes out while it is muted. What was said up to then counts as said, Decky goes on talking. */
+  mine.mute = muted => {
+    show({ muted }); before.length = 0;
+    if (muted && turn) { const now = turn; turn = null; ended(now); }
+  };
   mine.reads = text => talks?.reads(text);
   mine.heard = text => { if (mine.asks) talks.feed(text); };
   try {
@@ -402,6 +404,7 @@ export async function talkTo(ask, cut) {
     call('liveOpen', { on: writes.live, key: lineVoice() });
     close = await openMic((piece, level) => {
       if (!on()) return;
+      if (mine.muted) { showLevel(0); hear(0, 1000); return; } // the listener hears the silence, so it is ready again
       showLevel(level);
       const what = hear(level, !writes.live ? 1000 : /[.!?…]["“”)]*$/.test(turn?.text || '') ? 700 : 1100, talks.active);
       if (turn) {
@@ -419,18 +422,15 @@ export async function talkTo(ask, cut) {
   } catch (e) { if (on()) { toast(problemOf(e)); endTalk(); } }
 }
 export function endTalk() { if (!S.voice) return; S.voice = null; endTalk.now?.(); endTalk.now = null; render(); }
-const STATES = { listen: t('Ich höre zu …'), hear: t('Ich höre dich …'), write: t('Schreibt mit …'), think: t('Ich denke nach …'), speak: t('Ich antworte …') };
-/** Takes the place of the text box in voice mode. */
+/** Takes the place of the text box in voice mode: the conversation itself is in the chat. */
 export function voicePanel(stop) {
-  const { hears, writes, asks, speaks, hush } = S.voice, state = hears ? 'hear' : speaks ? 'speak' : asks ? 'think' : writes ? 'write' : 'listen', act = state === 'speak';
-  return h('div', { class: cx('voicebox', state), key: 'voice' },
-    h('button', { class: 'voiceface', disabled: !act, 'aria-label': act ? t('Unterbrechen') : STATES[state], 'data-tip': act ? t('Unterbrechen') : undefined, onClick: act ? hush : undefined }, buddy(state === 'think' ? workMood() : state)),
-    h('div', { class: 'voicetext' }, h('strong', { role: 'status' }, state === 'think' && S.work ? workWords() : STATES[state]),
-      state === 'listen' || state === 'hear' ? waves(22) : h('small', {}, state === 'write' ? t('Einen Moment.') : t('Sprich einfach dazwischen, dann höre ich dir zu.'))),
-    button(t('Beenden'), () => { if (asks) stop(); endTalk(); }, 'pill', { key: 'end' }));
+  const { asks, muted, mute } = S.voice;
+  return h('div', { class: 'say talking', key: 'say' }, iconButton(muted ? 'micoff' : 'mic', muted ? t('Mikrofon wieder an') : t('Mikrofon stumm'), () => mute(!muted), cx('x', muted && 'muted'), { key: 'mute', 'aria-pressed': String(!!muted) }),
+    h('div', { class: 'micbar', role: 'status', 'aria-label': muted ? t('Stumm') : t('Ich höre zu …'), key: 'bar' }, waves(36)),
+    iconButton('close', t('Beenden'), () => { if (asks) stop(); endTalk(); }, 'round main', { key: 'end' }));
 }
 /** Nothing listens or talks once the chat is out of sight. */
-export function checkTalk() { if (S.voice && !sideDoc()?.querySelector('.voicebox')) endTalk(); if (S.mic && !sideDoc()?.querySelector('.micbar')) dropMic(); }
+export function checkTalk() { if (S.voice && !sideDoc()?.querySelector('.talking')) endTalk(); if (S.mic && !sideDoc()?.querySelector('.micbar')) dropMic(); }
 /** Ends both, for a window that closes. */
 export const quiet = () => { endTalk(); dropMic(); };
 
