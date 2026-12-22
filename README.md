@@ -156,7 +156,7 @@ Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) takes you by the hand. Found a 
 
 ## AI disclosure
 
-Decky was built with the help of AI, and you may use it too when you contribute. There is one condition: you understand the code you submit and can explain it. The rules for agents are in [AGENTS.md](AGENTS.md).
+Decky was built with the help of AI, and so were its graphics, the buddies included. You may use AI too when you contribute. There is one condition: you understand the code you submit and can explain it. The rules for agents are in [AGENTS.md](AGENTS.md).
 
 ## License
 
