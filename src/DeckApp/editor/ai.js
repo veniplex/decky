@@ -73,7 +73,7 @@ async function ask(wish, spoken) {
   if (!error && (code || proposal || accept)) {
     entry = { text: text || t('Erledigt.') };
     const old = waiting(talk().log);
-    if (accept) { if (old) { tour = take(old); did = old.state === 'done'; } }
+    if (accept) { if (old) { tour = take(old, true); did = old.state === 'done'; } }
     else {
       if (old) { old.state = 'old'; delete old.change; }
       if (code) Object.assign(entry, { code, kind: where.kind, at: where.id, name: where.name }); else Object.assign(entry, { change: proposal, view: viewOf(proposal, changed(copy(S.config), proposal), where.id.slice(5)) });
@@ -121,8 +121,8 @@ function reach({ at, name }) {
   toast(t`Dafür muss „${name}“ offen sein.`);
   return false;
 }
-/** Does what an entry of the log offers. Gives a promise for when the user has seen it. */
-function take(e) {
+/** Does what an entry of the log offers. Gives a promise for when the user has seen it. Quick when the user already said yes to it. */
+function take(e, quick = false) {
   let tour = Promise.resolve();
   if (e.code) { if (!reach(e)) return; e.before = write(e.code); e.after = now(); }
   else {
@@ -134,7 +134,7 @@ function take(e) {
       e.was = Object.fromEntries(list.map(o => [o.name, before[o.name] ?? null])); e.set = next;
       setting(x => Object.assign(x, next));
     }
-    const shown = S.edit ? Promise.resolve() : present(e.change, list);
+    const shown = S.edit ? Promise.resolve() : present(e.change, list, quick);
     tour = shown;
     if (!S.edit) { fold(); S.touring = shown; shown.catch(() => {}).then(() => { if (S.touring === shown) { S.touring = null; render(); } }); }
     if (e.set?.language && e.set.language !== language) shown.finally(() => setTimeout(restart, 900));
@@ -146,7 +146,7 @@ function take(e) {
 }
 function decide(e, yes) {
   let tour;
-  if (yes) { mayFold(); tour = take(e); } else { e.state = 'dropped'; delete e.change; }
+  if (yes) { mayFold(); tour = take(e, true); } else { e.state = 'dropped'; delete e.change; }
   change({ log: talk().log });
   if (e.state === 'done') settle({}, tour, true, rounds);
 }
