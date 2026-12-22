@@ -14,19 +14,18 @@ namespace DeckSetup
     /// The part of an update as the user. The part with administrator rights names every step through a pipe. Before it goes on after "save" and "start",
     /// it waits for an answer: whether the settings are safe, and whether the new version runs. If it does not, both parts bring back what was there.
     /// </summary>
-    sealed class Updater(Action<string> tell)
+    sealed class Updater(string from, Action<string> tell)
     {
         public static readonly string[] Steps = ["prepare", "save", "install", "start", "helper"];
         static string Kept => Path.Combine(User.Settings, "before-update");
 
         public readonly string Pipe = $"Decky-{Guid.NewGuid():N}";
-        readonly string _from = Installed;
         string _step = Steps[0], _error = "";
         bool _saved;
 
         public static string Installed => FileVersionInfo.GetVersionInfo(Places.App).ProductVersion;
         /// <summary>The old version is there again.</summary>
-        public bool Back => Places.Installed && Installed == _from;
+        public bool Back => Places.Installed && Installed == from;
 
         /// <summary>The version of the helper in this setup and of the installed one, or null.</summary>
         public static (Version? Fresh, Version? Present) Helper()
@@ -49,9 +48,9 @@ namespace DeckSetup
             if (Task.WaitAny(pipe.WaitForConnectionAsync(), Task.Run(() => work.WaitForExit())) != 0) return;
             try
             {
-                var from = new StreamReader(pipe);
+                var answers = new StreamReader(pipe);
                 var to = new StreamWriter(pipe) { AutoFlush = true };
-                while (from.ReadLine() is { } line)
+                while (answers.ReadLine() is { } line)
                 {
                     if (line.StartsWith("error ")) { _error = line.Substring(6); continue; }
                     tell(_step = line);
@@ -96,7 +95,7 @@ namespace DeckSetup
         {
             using var windows = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
             var error = _error.Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "%USERPROFILE%");
-            return string.Join(Environment.NewLine, $"Decky update {_from} -> {Places.Version} failed", $"Step: {_step}", $"Error: {(error == "" ? "none given" : error)}",
+            return string.Join(Environment.NewLine, $"Decky update {from} -> {Places.Version} failed", $"Step: {_step}", $"Error: {(error == "" ? "none given" : error)}",
                 $"Windows: {windows?.GetValue("DisplayVersion")} ({windows?.GetValue("CurrentBuild")})", $"Rolled back: {(Back ? "yes" : "no")}");
         }
     }

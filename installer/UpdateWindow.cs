@@ -24,7 +24,7 @@ namespace DeckSetup
 
         public UpdateWindow(string from, Version? helper, Version? present) : base(Places.Name, 500)
         {
-            _update = new(step => BeginInvoke(() => _steps.Now = Array.IndexOf(Updater.Steps, step)));
+            _update = new(from, step => BeginInvoke(() => _steps.Now = Array.IndexOf(Updater.Steps, step)));
             Line(_title, T("updateTitle"), 156, 34, 18, Ink, FontStyle.Bold);
             Line(_version, from == Places.Version ? "Version " + from : string.Format(T("fromTo"), from, Places.Version), 192, 22, 9.5f, Quiet);
             Line(_text, T("kept"), 240, 44, 10, Ink);
