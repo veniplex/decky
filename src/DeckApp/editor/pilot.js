@@ -162,7 +162,7 @@ export const toBuild = (keys, id) => still() ? null : { page: id, keys: keys.fil
 /** Walks to everything that is new, so the user sees where it is. The change is made already, the keys on the open page only wait to be uncovered. */
 /** quick: the user saw the change and said yes, so the page only jumps there and the keys light up. */
 export async function present({ pages = [], keys = [], actions = [], situations = [] }, settings = [], quick = false) {
-  const goes = begin(), alone = () => goes() && !S.edit && !S.ask;
+  const goes = begin(), alone = () => goes() && !S.edit && !S.ask, building = S.building;
   const seen = async find => { if (alone() && find()) { await pointAt(find()); if (alone()) await tap(); await sleep(380); } };
   try {
     for (const { name } of quick ? [] : settings.slice(0, 4)) {
@@ -193,5 +193,8 @@ export async function present({ pages = [], keys = [], actions = [], situations 
       if (i < 8) await sleep(140);
     }
     setTimeout(() => { if (goes()) set({ flash: null }); }, 2600);
-  } finally { if (goes()) { set({ building: null }); end(); } }
+  } finally {
+    if (S.building?.page === building?.page && building) set({ building: null }); // also when something else began meanwhile, or the new keys would stay hidden
+    if (goes()) end();
+  }
 }
