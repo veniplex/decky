@@ -1304,5 +1304,6 @@
   "Herunterladen": "Lataa",
   "Herunterladen, {0} von {1} MB": "Lataa, {0} / {1} Mt",
   "Herkunft prüfen": "Tarkista alkuperä",
-  "Release-Seite auf GitHub": "Julkaisusivu GitHubissa"
+  "Release-Seite auf GitHub": "Julkaisusivu GitHubissa",
+  "Das Update beendet Decky. Speichere vorher deine Änderungen.": "Päivitys sulkee Deckyn. Tallenna muutokset ensin."
 }

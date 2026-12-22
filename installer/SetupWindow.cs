@@ -49,7 +49,7 @@ namespace DeckSetup
             }
             int y = remove ? 362 : 432;
             (_go.Text, _go.Fill, _go.Font, _go.Bounds) = (T(remove ? "remove" : "install"), remove ? Danger : Violet, new Font("Segoe UI", 11, FontStyle.Bold), new Rectangle(S(90), S(y), S(260), S(44)));
-            _go.Click += async (_, _) => { if (!_done) await Go(); else { if (!_remove) User.StartApp(); Close(); } };
+            _go.Click += async (_, _) => { if (!_done) await Go(); else { if (!_remove) User.StartApp()?.Dispose(); Close(); } };
             _bar.Bounds = new Rectangle(S(90), S(y + 19), S(260), S(6));
             Line(_text, "", y + 48, 40, 9.5f, Quiet);
             Controls.AddRange([_go, _bar, _text]);

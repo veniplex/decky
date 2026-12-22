@@ -118,14 +118,14 @@ without the app inside is the uninstaller.
 - The uninstaller leaves nothing of the app: files, shortcuts, task, autostart, what Windows noted about its icon and notifications, and its own log.
   Only the keys and settings in `.deckapp` stay if the user does not choose to delete them. .NET, WebView2 and PawnIO stay, because other programs use them too.
 - `AppUpdate.cs` finds a new version and `UpdateProof.cs` checks the proof next to its setup: whether GitHub built it from `main` of this repository. The app only starts a setup whose checksum is the one in the proof.
-- If the app is there already, `UpdateWindow.cs` is the window: from which version to which, the helper only if it is missing or older, then the steps.
-- `Work.Install` prepares the new version next to the old one, swaps them and asks `Updater.cs` through a pipe whether the new one runs: the app makes the event
-  `DeckAppReady`. If it is not there after a minute, the old version comes back with the settings from `.deckapp\before-update`, and the window shows a report for an issue.
+- If the app is there already, `UpdateWindow.cs` is the window: from which version to which, the helper only if it is missing or older, then the steps. The setup speaks the language of the app, before its first start that of Windows.
+- `Work.Install` prepares the new version next to the old one, swaps them and asks `Updater.cs` through a pipe whether the new one runs: it starts in the
+  background and makes the event `DeckAppReady`. If it ends or takes more than a minute, the old version comes back with the settings from `.deckapp\before-update`, and the window shows a report for an issue.
   It gets .NET and WebView2 from Microsoft if they are missing and only runs them with a valid signature of Microsoft.
 - `/silent` installs without a window, with `/nohelper`, `/noautostart` and `/desktop`. `/uninstall /silent` removes it.
 - The app starts with its window. Windows starts it with `--background`, then it only sits in the taskbar.
 - The app opens `Uninstall.exe` from the tray menu and the settings. There `Decky.exe --backup <file>` writes the backup, the same as in the settings.
-- `/picture <file> <mood> <language>` draws the window into a file and fails if a text does not fit. A fourth value, `new`, `helper`, `steps` or `failed`, draws the one for an update. CI does that in every language.
+- `/picture <file> <mood> <language>` draws the window into a file and fails if a text does not fit. A fourth value, `new`, `helper`, `steps`, `done` or `failed`, draws the one for an update. CI does that in every language.
 - Exit codes: 0 done, 1 failed, 2 download failed, 3 a file is in use, 4 no administrator rights. The log is `C:\Windows\Temp\Decky-Setup.log`.
 
 ## Release

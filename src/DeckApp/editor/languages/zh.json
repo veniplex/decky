@@ -1304,5 +1304,6 @@
   "Herunterladen": "下载",
   "Herunterladen, {0} von {1} MB": "下载，{0} / {1} MB",
   "Herkunft prüfen": "检查来源",
-  "Release-Seite auf GitHub": "GitHub 发布页面"
+  "Release-Seite auf GitHub": "GitHub 发布页面",
+  "Das Update beendet Decky. Speichere vorher deine Änderungen.": "更新会关闭 Decky。请先保存你的更改。"
 }

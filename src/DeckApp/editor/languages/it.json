@@ -1304,5 +1304,6 @@
   "Herunterladen": "Scarica",
   "Herunterladen, {0} von {1} MB": "Scarica, {0} di {1} MB",
   "Herkunft prüfen": "Verifica l’origine",
-  "Release-Seite auf GitHub": "Pagina della versione su GitHub"
+  "Release-Seite auf GitHub": "Pagina della versione su GitHub",
+  "Das Update beendet Decky. Speichere vorher deine Änderungen.": "L’aggiornamento chiude Decky. Salva prima le modifiche."
 }

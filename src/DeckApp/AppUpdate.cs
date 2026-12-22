@@ -117,7 +117,7 @@ static class AppUpdate
     static CancellationTokenSource? _stop;
     public static void Stop() => _stop?.Cancel();
 
-    /// <summary>Loads the setup of the newest version, compares it with the checksum that was proven, and starts it. Gives a text when that failed.</summary>
+    /// <summary>Loads the setup of the newest version, compares it with the checksum that was proven, and starts it. Gives a text when that failed, an empty one when the user stopped it.</summary>
     /// <param name="tell">Gets the step, "load" or "check", and how many bytes are there and will be.</param>
     public static async Task<string?> Install(Action<string, long, long> tell)
     {
@@ -156,7 +156,7 @@ static class AppUpdate
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
             return null;
         }
-        catch (OperationCanceledException) when (_stop?.IsCancellationRequested == true) { return null; }
+        catch (OperationCanceledException) when (_stop?.IsCancellationRequested == true) { return ""; }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Log.Write($"App update: {e.Message}");

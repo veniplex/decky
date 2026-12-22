@@ -1304,5 +1304,6 @@
   "Herunterladen": "Hent",
   "Herunterladen, {0} von {1} MB": "Hent, {0} af {1} MB",
   "Herkunft prüfen": "Kontrollér oprindelsen",
-  "Release-Seite auf GitHub": "Udgivelsessiden på GitHub"
+  "Release-Seite auf GitHub": "Udgivelsessiden på GitHub",
+  "Das Update beendet Decky. Speichere vorher deine Änderungen.": "Opdateringen lukker Decky. Gem dine ændringer først."
 }

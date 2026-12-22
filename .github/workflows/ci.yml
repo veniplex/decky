@@ -43,7 +43,7 @@ jobs:
               $code = (Start-Process "artifacts/$program/Decky-Setup.exe" "/picture $env:RUNNER_TEMP\$program-$language.png Idle $language" -Wait -PassThru).ExitCode
               if ($code -ne 0) { throw "$program in ${language}: something is cut off or covered" }
             }
-            foreach ($state in 'new', 'helper', 'steps', 'failed') {
+            foreach ($state in 'new', 'helper', 'steps', 'done', 'failed') {
               $code = (Start-Process artifacts/setup/Decky-Setup.exe "/picture $env:RUNNER_TEMP\update-$language.png Idle $language $state" -Wait -PassThru).ExitCode
               if ($code -ne 0) { throw "update in ${language}, ${state}: something is cut off or covered" }
             }

@@ -8,6 +8,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32;
 
@@ -69,6 +70,21 @@ namespace DeckSetup
         public static bool Autostart { get { using var key = Registry.CurrentUser.OpenSubKey(Run); return key?.GetValue(Places.Name) != null; } }
         public static string Settings => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deckapp");
 
+        /// <summary>The language of the app, or null before its first start. The app leaves German out of the file, because it is the default.</summary>
+        public static string? Language
+        {
+            get
+            {
+                try
+                {
+                    var settings = Regex.Match(File.ReadAllText(Path.Combine(Settings, "config.yaml")), @"^settings:.*?(?=^\w|\z)", RegexOptions.Multiline | RegexOptions.Singleline);
+                    var language = Regex.Match(settings.Value, @"^ +language: *(\w+)", RegexOptions.Multiline);
+                    return language.Success ? language.Groups[1].Value : "de";
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+            }
+        }
+
         public static Result Do(bool remove, Wishes wishes, Updater? update = null)
         {
             var work = remove ? "remove" : $"install {(wishes.Helper ? "helper" : "-")} {(wishes.Desktop ? "desktop" : "-")} \"{WindowsIdentity.GetCurrent().Name}\" \"{Places.Folder}\" {update?.Pipe ?? "-"}";
@@ -122,12 +138,13 @@ namespace DeckSetup
             return process.WaitForExit(60_000) && process.ExitCode == 0;
         }
 
-        /// <summary>Never with administrator rights: if the setup has them, the desktop of Windows starts the app.</summary>
-        public static void StartApp()
+        /// <summary>Never with administrator rights: if the setup has them, the desktop of Windows starts the app, but that cannot do it in the background.</summary>
+        public static Process? StartApp(bool background = false)
         {
             bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-            if (admin) Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Places.App}\"") { UseShellExecute = false })?.Dispose();
-            else Process.Start(new ProcessStartInfo(Places.App) { UseShellExecute = true })?.Dispose();
+            if (!admin) return Process.Start(new ProcessStartInfo(Places.App, background ? "--background" : "") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Places.App}\"") { UseShellExecute = false })?.Dispose();
+            return null;
         }
     }
 
@@ -194,12 +211,12 @@ namespace DeckSetup
                 if (Directory.Exists(Places.Folder)) Retry(() => Directory.Move(Places.Folder, old));
                 try { Retry(() => Directory.Move(fresh, Places.Folder)); }
                 catch { if (Directory.Exists(old)) Directory.Move(old, Places.Folder); throw; }
-                if (!Ask("start") && Directory.Exists(old))
+                if (!Ask("check") && Directory.Exists(old))
                 {
                     QuitApp();
                     Retry(() => Directory.Move(Places.Folder, fresh));
                     Retry(() => Directory.Move(old, Places.Folder));
-                    throw new TimeoutException("The new version did not start");
+                    throw new InvalidOperationException("The new version did not start");
                 }
             }
             catch { if (helperOn) Helper("start"); throw; }

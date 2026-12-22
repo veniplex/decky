@@ -631,6 +631,7 @@ async function checkUpdates() {
 }
 /** Loads the setup, checks it and starts it. The window of the setup does the rest and looks the same. */
 async function updateApp() {
+  if (S.dirty && !S.live) return set({ ask: { title: t('Noch nicht gespeichert'), text: t('Das Update beendet Decky. Speichere vorher deine Änderungen.'), ok: t('Speichern'), run: async () => { await save(); if (!S.dirty) updateApp(); } } });
   set({ updating: { step: 'load' } });
   const failed = await call('update').catch(() => t('Das Update konnte nicht geladen werden. Versuch es später noch mal.'));
   set({ updating: null });
