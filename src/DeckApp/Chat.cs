@@ -121,7 +121,11 @@ sealed record Provider(string Kind, string Address, string? Key)
 }
 
 /// <summary>Input counts everything that was sent, Cached is the part of it the service still knew, which costs less. Dollars is an estimate, null when the price is not known.</summary>
-sealed record Tokens(long Input, long Cached, long Output, double? Dollars = 0);
+/// <param name="Model">Which model it was, see Usage.</param>
+/// <param name="Kind">chat, heard for one that writes down what is said, or voice for one that speaks.</param>
+/// <param name="Heard">Seconds of sound it listened to.</param>
+/// <param name="Spoken">Seconds of sound it made.</param>
+sealed record Tokens(long Input, long Cached, long Output, double? Dollars = 0, string Model = "", string Kind = "chat", double Heard = 0, double Spoken = 0);
 
 /// <summary>What the AI does right now: think, text or the name of the tool it writes the input for. Text is what it says so far, lines counts the input.</summary>
 sealed record Progress(string What, string Text = "", int Lines = 0);
@@ -142,7 +146,7 @@ sealed class Chat(Provider provider, string model, string system, List<Tool> too
     void Count(long input, long cached, long written, long output)
     {
         if (input > 0) _prompt = input;
-        Used?.Invoke(new(input, cached, output, Prices.Chat(model, input, cached, written, output, _prompt)));
+        Used?.Invoke(new(input, cached, output, Prices.Chat(model, input, cached, written, output, _prompt), model));
     }
     string _said = "";
     /// <summary>Keeps what the AI said so far when the user interrupts it, so both know of it. Gives false when there was nothing yet.</summary>

@@ -63,7 +63,7 @@ sealed class EditorWindow : OwnFrame
         (_store, _main, _hub, _mcp) = (store, engine, hub, mcp);
         _preview = new Engine(store.Current.ForDeck(_deck), withDeck: false, engine.Sensors) { Covered = Mirrored };
         _assistant = new Assistant(engine, MayRead, Operate, Working, (place, now) => OnWindowThread(() => Send(new { type = "aiUsed", used = Conversations.Count(place, now) })));
-        _spent = dollars => OnWindowThread(() => Send(new { type = "aiUsed", used = Conversations.Count(Conversations.One, new(0, 0, 0, dollars)) }));
+        _spent = now => OnWindowThread(() => Send(new { type = "aiUsed", used = Conversations.Count(Conversations.One, now) }));
         _spoken = new Live(item => OnWindowThread(() => Send(item)), _spent);
         engine.Sensors.HelperChanged += SendHelper;
         Text = "Decky";
@@ -281,10 +281,11 @@ sealed class EditorWindow : OwnFrame
                 case "aiStop": StopAi(); Answer(id, null); break;
                 case "aiReset": _assistant.Reset(); Conversations.Set(Conversations.One, null); Answer(id, null); break;
                 case "talks": Answer(id, new { log = Conversations.All()[Conversations.One], used = Conversations.AllUsed()[Conversations.One] }); break;
+                case "usage": Answer(id, Usage.Table()); break;
                 case "talk": Conversations.Set(Conversations.One, message.Text); Answer(id, null); break;
                 case "aiState": Answer(id, await AiState(message.Provider!, message.Address, message.Key)); break;
                 case "speech": // a problem is an answer too, the page shows it where the user talks
-                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 48000.0:0.0} s gave {said.Length} characters"); _spent(Prices.Heard(Current.Settings.SpeechModel ?? "", sound.Length / 48000.0)); Answer(id, new { text = said }); }
+                    try { using var late = new CancellationTokenSource(TimeSpan.FromSeconds(90)); var sound = Convert.FromBase64String(message.Text!); var said = await Speech.Write(Current.Settings, sound, late.Token); Log.Write($"Speech: {sound.Length / 48000.0:0.0} s gave {said.Length} characters"); _spent(new(0, 0, 0, Prices.Heard(Current.Settings.SpeechModel ?? "", sound.Length / 48000.0), Current.Settings.SpeechModel ?? "", "heard", Heard: sound.Length / 48000.0)); Answer(id, new { text = said }); }
                     catch (Exception problem) { Log.Write($"Speech failed: {problem.Message}"); Answer(id, new { error = Assistant.Explain(problem) }); }
                     break;
                 case "liveOpen": _spoken.Open(Current.Settings, message.On, message.Key); Answer(id, null); break;
@@ -300,7 +301,8 @@ sealed class EditorWindow : OwnFrame
                     {
                         using var late = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                         var audio = await Speech.Say(Current.Settings, message.Key!, message.Text!, late.Token);
-                        _spent(Prices.Read(Speech.ReaderOf(Current.Settings), message.Text!, Prices.Mp3Seconds(audio)));
+                        var (reader, spoken) = (Speech.ReaderOf(Current.Settings), Prices.Mp3Seconds(audio));
+                        _spent(new(0, 0, 0, Prices.Read(reader, message.Text!, spoken), reader, "voice", Spoken: spoken));
                         Answer(id, new { audio = Convert.ToBase64String(audio) });
                     }
                     catch (Exception problem) { Log.Write($"Voice: {problem.Message}"); Answer(id, new { error = Assistant.Explain(problem) }); }
@@ -436,7 +438,7 @@ sealed class EditorWindow : OwnFrame
     /// <summary>The lines of a spoken conversation, only open while the microphone is on or Decky speaks.</summary>
     readonly Live _spoken;
     /// <summary>Counts the dollars of talking, which has no tokens to show.</summary>
-    readonly Action<double?> _spent;
+    readonly Action<Tokens> _spent;
     (string What, long At) _worked;
     (string What, string Detail, int Lines)? _held;
     /// <summary>Shows in the chat what the AI does. It tells with every word, so only some of it goes to the page.</summary>
