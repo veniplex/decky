@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 All versions before 1.0.0 are betas. 1.0.0 comes when Decky also runs on macOS and Linux and more models of the Stream Deck are tested.
 
+## 1.0.0-beta.3
+
+Updates with their own window and a way back, voice and dictation in the chat, and changes that are applied at once. See the [release notes](docs/release/1.0.0-beta.3.md).
+
 ## 1.0.0-beta.2
 
 Lower and visible costs of the AI, and the right picture on the deck at shutdown. See the [release notes](docs/release/1.0.0-beta.2.md).
