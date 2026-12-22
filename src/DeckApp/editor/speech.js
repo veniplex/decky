@@ -97,16 +97,17 @@ function showLevel(level) {
 const problemOf = e => e.name === 'NotAllowedError' ? t('Windows lässt die App nicht ans Mikrofon. Erlaub es in den Windows-Einstellungen unter Datenschutz, Mikrofon.')
   : e.name === 'NotFoundError' ? t('Es ist kein Mikrofon da.') : e.name === 'NotReadableError' ? t('Das Mikrofon lässt sich gerade nicht benutzen, vielleicht hat es ein anderes Programm.') : e.message;
 
-// ---- Writing down what is said. OpenAI does it while the user speaks, the others get every turn as a recording once it is over.
+// ---- Writing down what is said. In voice mode OpenAI does it while the user speaks, otherwise the chosen model gets every turn as a recording once it is over.
 
 let ears = null, mouth = null; // what hears the lines of the app, see Live.cs
 export const heardLive = message => ears?.hear(message);
 export const voiceLive = message => mouth?.hear(message);
 
-/** Writes down one turn after the other. show is called with the turn whenever there is more of its text. The lines have to be open. */
-function writer(show) {
+/** Writes down one turn after the other. show is called with the turn whenever there is more of its text. The lines have to be open.
+ *  canLive: the turns may go over the live line, which writes faster but costs about four times what the chosen model does. */
+function writer(show, canLive = true) {
   const turns = [];
-  let live = S.config.settings.speechProvider === 'openai';
+  let live = canLive && S.config.settings.speechProvider === 'openai';
   const mine = {
     get live() { return live; },
     begin(pieces) {
@@ -151,7 +152,7 @@ export async function dictate(take) {
   const mine = S.mic = { state: 'record', text: '' }, on = () => S.mic === mine, pieces = [], hear = listener();
   let close = null, spoke = false, peak = 0, turn = null;
   render(); levels.length = 0;
-  const writes = writer(now => { mine.text = now.text; if (on()) render(); }), over = new Promise(done => { finish = done; });
+  const writes = writer(now => { mine.text = now.text; if (on()) render(); }, false), over = new Promise(done => { finish = done; });
   drop = () => { close?.(); finish?.(); writes.close(); call('liveClose'); };
   try {
     call('liveOpen', { on: writes.live });
