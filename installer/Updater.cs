@@ -73,15 +73,18 @@ namespace DeckSetup
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         }
 
-        /// <summary>The new version draws a page with the settings of the user and ends again.</summary>
+        /// <summary>Starts the new version in the background, where it stays. It makes this event as soon as it runs.</summary>
         bool Works()
         {
-            using var app = Process.Start(new ProcessStartInfo(Places.App, "--check") { UseShellExecute = false, RedirectStandardError = true });
-            var said = app.StandardError.ReadToEndAsync();
-            if (!app.WaitForExit(60_000)) { app.Kill(); _error = "No answer within 60 seconds"; return false; }
-            if (app.ExitCode == 0) return true;
-            _error = said.Result.Replace("\r", "").Replace('\n', ' ');
-            if (_error == "") _error = $"Exit code {app.ExitCode}";
+            using var app = User.StartApp(true);
+            for (int i = 0; i < 240; i++, Thread.Sleep(250))
+                try
+                {
+                    if (EventWaitHandle.TryOpenExisting("DeckAppReady", out var ready)) { ready.Dispose(); return true; }
+                    if (app?.HasExited == true) { _error = $"Decky ended with exit code {app.ExitCode}"; return false; }
+                }
+                catch (UnauthorizedAccessException) { return true; } // it is there
+            _error = "No answer within 60 seconds";
             return false;
         }
 
@@ -89,7 +92,7 @@ namespace DeckSetup
         public void Restore()
         {
             if (_saved && Back) foreach (var file in Directory.GetFiles(Kept)) Work.Retry(() => File.Copy(file, Path.Combine(User.Settings, Path.GetFileName(file)), true));
-            if (Places.Installed) User.StartApp();
+            if (Places.Installed) User.StartApp(true)?.Dispose();
         }
 
         /// <summary>For an issue, so it is in English and says nothing about the user.</summary>

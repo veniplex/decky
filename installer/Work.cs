@@ -138,12 +138,13 @@ namespace DeckSetup
             return process.WaitForExit(60_000) && process.ExitCode == 0;
         }
 
-        /// <summary>Never with administrator rights: if the setup has them, the desktop of Windows starts the app.</summary>
-        public static void StartApp()
+        /// <summary>Never with administrator rights: if the setup has them, the desktop of Windows starts the app, but that cannot do it in the background.</summary>
+        public static Process? StartApp(bool background = false)
         {
             bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-            if (admin) Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Places.App}\"") { UseShellExecute = false })?.Dispose();
-            else Process.Start(new ProcessStartInfo(Places.App) { UseShellExecute = true })?.Dispose();
+            if (!admin) return Process.Start(new ProcessStartInfo(Places.App, background ? "--background" : "") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Places.App}\"") { UseShellExecute = false })?.Dispose();
+            return null;
         }
     }
 
@@ -215,7 +216,7 @@ namespace DeckSetup
                     QuitApp();
                     Retry(() => Directory.Move(Places.Folder, fresh));
                     Retry(() => Directory.Move(old, Places.Folder));
-                    throw new InvalidOperationException("The new version did not pass its check");
+                    throw new InvalidOperationException("The new version did not start");
                 }
             }
             catch { if (helperOn) Helper("start"); throw; }

@@ -42,7 +42,7 @@ namespace DeckSetup
             foreach (var (button, text, x, width, fill) in new[] { (_go, "update", 90, 260, Violet), (_copy, "copy", 30, 185, Off), (_issue, "issue", 225, 185, Violet) })
                 (button.Text, button.Fill, button.Font, button.Bounds) = (T(text), fill, new Font("Segoe UI", button == _go ? 11 : 10, FontStyle.Bold), new Rectangle(S(x), S(448), S(width), S(44)));
             _bar.Bounds = new Rectangle(S(90), S(467), S(260), S(6));
-            _go.Click += async (_, _) => { if (!_done) await Go(); else { User.StartApp(); Close(); } };
+            _go.Click += async (_, _) => { if (!_done) await Go(); else { User.StartApp()?.Dispose(); Close(); } };
             _copy.Click += (_, _) => { try { Clipboard.SetText(_report.Text); _copy.Text = T("copied"); } catch (System.Runtime.InteropServices.ExternalException) { } }; // another program holds the clipboard
             _issue.Click += (_, _) => Process.Start(new ProcessStartInfo($"{Places.Home}/issues/new?template=bug.yml&title={Uri.EscapeDataString("Update to " + Places.Version + " failed")}&version={Uri.EscapeDataString(Places.Version)}&log={Uri.EscapeDataString(_report.Text)}") { UseShellExecute = true })?.Dispose();
             Controls.AddRange([_title, _version, _text, _note, _steps, _report, _go, _copy, _issue, _bar]);
