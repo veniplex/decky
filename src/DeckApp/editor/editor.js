@@ -623,7 +623,7 @@ async function checkUpdates() {
     const [app, helper] = await Promise.all([call('app', { on: true }), call('helper')]);
     set({ app, helper });
     const found = [app?.update && 'Decky', helper?.update && t('Sensor-Helfer')].filter(Boolean);
-    toast(found.length ? t`Update für ${found.join(', ')} verfügbar. Du findest es unter dem Deck.` : app?.source && app?.problem ? t('Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.') : t('Alles ist aktuell.'), true);
+    if (!found.length) toast(app?.source && app?.problem ? t('Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.') : t('Alles ist aktuell.'), true);
   } catch { toast(t('Gerade konnte ich nicht nach Updates suchen. Versuch es später noch mal.'), true); }
   set({ checking: false });
 }
