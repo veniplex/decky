@@ -1304,5 +1304,6 @@
   "Herunterladen": "Download",
   "Herunterladen, {0} von {1} MB": "Download, {0} of {1} MB",
   "Herkunft prüfen": "Check the origin",
-  "Release-Seite auf GitHub": "Release page on GitHub"
+  "Release-Seite auf GitHub": "Release page on GitHub",
+  "Das Update beendet Decky. Speichere vorher deine Änderungen.": "The update closes Decky. Save your changes first."
 }

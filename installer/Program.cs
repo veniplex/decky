@@ -23,6 +23,8 @@ namespace DeckSetup
             // the uninstaller is the same program without the app inside
             bool remove = Has("/uninstall") || Assembly.GetExecutingAssembly().GetManifestResourceInfo("app.zip") == null;
             if (Has("/silent")) return (int)User.Do(remove, new Wishes { Helper = !Has("/nohelper"), Autostart = !Has("/noautostart"), Desktop = Has("/desktop") });
+            if (User.Language is { } language)
+                try { System.Globalization.CultureInfo.CurrentUICulture = new(language); } catch (System.Globalization.CultureNotFoundException) { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             bool picture = args.Length is 4 or 5 && args[0] == "/picture";

@@ -11,12 +11,12 @@ using Microsoft.Win32;
 namespace DeckSetup
 {
     /// <summary>
-    /// The part of an update as the user. The part with administrator rights names every step through a pipe. Before it goes on after "save" and "start",
-    /// it waits for an answer: whether the settings are safe, and whether the new version runs. If it does not, both parts bring back what was there.
+    /// The part of an update as the user. The part with administrator rights names every step through a pipe. Before it goes on after "save" and "check",
+    /// it waits for an answer: whether the settings are safe, and whether the new version works. If it does not, both parts bring back what was there.
     /// </summary>
     sealed class Updater(string from, Action<string> tell)
     {
-        public static readonly string[] Steps = ["prepare", "save", "install", "start", "helper"];
+        public static readonly string[] Steps = ["prepare", "save", "install", "check", "helper"];
         static string Kept => Path.Combine(User.Settings, "before-update");
 
         public readonly string Pipe = $"Decky-{Guid.NewGuid():N}";
@@ -52,10 +52,10 @@ namespace DeckSetup
                 var to = new StreamWriter(pipe) { AutoFlush = true };
                 while (answers.ReadLine() is { } line)
                 {
-                    if (line.StartsWith("error ")) { _error = line.Substring(6); continue; }
+                    if (line.StartsWith("error ")) { if (_error == "") _error = line.Substring(6); continue; }
                     tell(_step = line);
                     if (line == "save") to.WriteLine(Save() ? "yes" : "no");
-                    if (line == "start") to.WriteLine(Starts() ? "yes" : "no");
+                    if (line == "check") to.WriteLine(Works() ? "yes" : "no");
                 }
             }
             catch (IOException) { } // it ended, its exit code says how
@@ -73,13 +73,15 @@ namespace DeckSetup
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         }
 
-        /// <summary>The app makes this event as soon as it runs.</summary>
-        static bool Starts()
+        /// <summary>The new version draws a page with the settings of the user and ends again.</summary>
+        bool Works()
         {
-            User.StartApp();
-            for (int i = 0; i < 240; i++, Thread.Sleep(250))
-                try { if (EventWaitHandle.TryOpenExisting("DeckAppReady", out var ready)) { ready.Dispose(); return true; } }
-                catch (UnauthorizedAccessException) { return true; } // it is there
+            using var app = Process.Start(new ProcessStartInfo(Places.App, "--check") { UseShellExecute = false, RedirectStandardError = true });
+            var said = app.StandardError.ReadToEndAsync();
+            if (!app.WaitForExit(60_000)) { app.Kill(); _error = "No answer within 60 seconds"; return false; }
+            if (app.ExitCode == 0) return true;
+            _error = said.Result.Replace("\r", "").Replace('\n', ' ');
+            if (_error == "") _error = $"Exit code {app.ExitCode}";
             return false;
         }
 

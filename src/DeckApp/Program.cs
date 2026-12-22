@@ -7,9 +7,6 @@ static class Program
     /// <summary>With DECKAPP_TEST set, the app runs next to the installed one: no deck, no tray icon, window outside of the screen.</summary>
     public static readonly bool Testing = Environment.GetEnvironmentVariable("DECKAPP_TEST") != null;
 
-    /// <summary>Exists as soon as the app runs. After an update the setup waits for it, else it brings the old version back.</summary>
-    static EventWaitHandle? _ready;
-
     [STAThread]
     static void Main(string[] args)
     {
@@ -19,6 +16,12 @@ static class Program
         {
             try { DeckApp.Backup.Export(Config.Parse(File.ReadAllText(ConfigStore.FilePath)), backup); }
             catch (Exception e) { Log.Write($"Backup: {e.Message}"); Environment.ExitCode = 1; }
+            return;
+        }
+        if (args is ["--check"]) // after an update, the setup asks the new version whether it works
+        {
+            try { Draw().Dispose(); }
+            catch (Exception e) { Console.Error.Write($"{e.GetType().Name}: {e.Message}"); Environment.ExitCode = 1; }
             return;
         }
         using var mutex = new Mutex(true, Testing ? "DeckAppTest" : "DeckApp", out bool first);
@@ -218,7 +221,6 @@ static class Program
         using var updates = new System.Windows.Forms.Timer { Interval = 60_000 };
         updates.Tick += (_, _) => { updates.Interval = 3_600_000; TellUpdate(); };
         updates.Start();
-        ui.BeginInvoke(() => _ready = new EventWaitHandle(false, EventResetMode.ManualReset, Testing ? "DeckAppTestReady" : "DeckAppReady"));
         if (Testing && Environment.GetEnvironmentVariable("DECKAPP_MENU") is { } entry) ui.BeginInvoke(() => { menu.Show(300, 200); ((ToolStripMenuItem)items[int.Parse(entry)].Item).ShowDropDown(); }); // to look at the tray menu in a test
         Application.Run();
         wait.Unregister(null);
@@ -229,10 +231,16 @@ static class Program
     /// <summary>Renders the default page to a PNG without touching the device.</summary>
     static void Preview(string file)
     {
+        using var picture = Draw(12000); // fills the graphs
+        File.WriteAllBytes(file, picture.ToArray());
+    }
+
+    static MemoryStream Draw(int wait = 0)
+    {
         var config = Config.Parse(File.ReadAllText(File.Exists(ConfigStore.FilePath) ? ConfigStore.FilePath : Path.Combine(AppContext.BaseDirectory, "assets", "config.default.yaml")));
         using var engine = new Engine(config, withDeck: false);
-        Thread.Sleep(12000); // fills the graphs
-        File.WriteAllBytes(file, engine.Picture(config, Config.DefaultPage, null, null, 0).GetAwaiter().GetResult());
+        Thread.Sleep(wait);
+        return new(engine.Picture(config, Config.DefaultPage, null, null, 0).GetAwaiter().GetResult());
     }
 
     /// <summary>Whether the taskbar is light. Windows can have that different from the windows of the programs.</summary>
