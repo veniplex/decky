@@ -47,8 +47,8 @@ function grab(e, from, what, image, side, shape = { cells: [[0, 0]], w: 1, h: 1 
   const pieces = many && from ? shape.cells.map(([x, y]) => { const [c, r] = originOf(from, shape), n = (r + y) * columns + c + x + 1; return { x, y, image: S.scene?.images[n - 1] || S.frame?.keys[n - 1] }; }) : null;
   const start = [e.clientX, e.clientY], box = e.currentTarget.getBoundingClientRect(), offset = from ? [box.left + box.width / 2 - e.clientX, box.top + box.height / 2 - e.clientY] : [0, 0];
   let moved = false, last = e.clientX, land = { to: null, cells: [], fits: false }, away = false, leaves = false;
-  // a block can react itself to being pulled off the deck, like the buddies; the others get the scared face
-  const tell = on => call('leave', { page: page().id, number: from, on }).then(own => { leaves = own && on; if (S.drag) set({ drag: { ...S.drag, leaves } }); });
+  // a block can react itself to being pulled off the deck, like the buddies; the others get the scared face once the app has answered
+  const tell = on => (leaves = on ? undefined : false, call('leave', { page: page().id, number: from, on }).then(own => { leaves = own && on; if (S.drag) set({ drag: { ...S.drag, leaves } }); }));
   const move = ev => {
     if (!moved && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) < 6) return;
     moved = true;
@@ -231,7 +231,7 @@ function ghost() {
   const body = many ? h('div', { class: 'many', style: `transform: ${turn}` }, h('i', { class: 'plate', style: `left: ${-gx * 157 - 73}px; top: ${-gy * 159 - 73}px; width: ${(d.shape.w - 1) * 157 + 146}px; height: ${(d.shape.h - 1) * 159 + 155}px`,
       html: groupSvg(d.shape, { kx: 140, ky: 140, plate: d.away ? '#6a6380' : d.plate || '#48425e', pieces: d.away ? null : d.pieces, whole: d.away ? null : d.pieces ? null : d.image }) }), h('span', { class: 'face', style: 'left: -70px; top: -70px', html: SCARED }))
     : h('div', { class: d.field && 'afield', style: d.field ? `width: ${FIELDS[d.field][0]}px; height: ${FIELDS[d.field][1]}px; left: ${-FIELDS[d.field][0] / 2}px; top: ${-FIELDS[d.field][1] / 2}px; transform: ${turn}` : `transform: ${turn}` }, (d.leaves || d.image) && picture(d.leaves && S.frame?.keys[d.from - 1] || d.image), !d.leaves && h('span', { class: 'face', html: SCARED }));
-  return h('div', { class: `ghost${d.away && !(d.leaves && !many) ? ' away' : ''}${d.gone ? ' gone' : ''}`, style: `left: ${d.x}px; top: ${d.y}px; --side: ${d.side}`, 'aria-hidden': 'true' }, body, d.away && !d.gone && h('p', { class: d.y > innerHeight - 190 ? 'above' : '', style: many ? (d.y > innerHeight - 190 ? `top: ${-124 - gy * 159 * deckScale() * 0.9}px` : `top: ${88 + (d.shape.h - 1 - gy) * 159 * deckScale() * 0.9}px`) : undefined }, icon('trash'), t('Loslassen zum Löschen')));
+  return h('div', { class: `ghost${d.away && (many || d.leaves === false) ? ' away' : ''}${d.gone ? ' gone' : ''}`, style: `left: ${d.x}px; top: ${d.y}px; --side: ${d.side}`, 'aria-hidden': 'true' }, body, d.away && !d.gone && h('p', { class: d.y > innerHeight - 190 ? 'above' : '', style: many ? (d.y > innerHeight - 190 ? `top: ${-124 - gy * 159 * deckScale() * 0.9}px` : `top: ${88 + (d.shape.h - 1 - gy) * 159 * deckScale() * 0.9}px`) : undefined }, icon('trash'), t('Loslassen zum Löschen')));
 }
 
 // ---- Pages
