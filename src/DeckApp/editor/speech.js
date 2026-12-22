@@ -89,7 +89,7 @@ function showLevel(level) {
   if (levels.length > 48) levels.shift();
   const doc = sideDoc();
   if (!doc) return;
-  doc.querySelector('.mics .mic.on')?.style.setProperty('--level', Math.min(1, level * 7).toFixed(2));
+  doc.querySelector('.mics .mic.on')?.style.setProperty('--level', Math.min(1, Math.sqrt(Math.max(0, level - 0.002) * 7)).toFixed(2)); // the root, so a quiet voice is seen too
   doc.querySelectorAll('.wave i').forEach((bar, i, all) => { bar.style.height = `${3 + Math.round((levels[levels.length - all.length + i] || 0) * (all.length > 30 ? 25 : 17))}px`; });
 }
 const problemOf = e => e.name === 'NotAllowedError' ? t('Windows lässt die App nicht ans Mikrofon. Erlaub es in den Windows-Einstellungen unter Datenschutz, Mikrofon.')

@@ -39,7 +39,7 @@ async function bringTalk() {
   early = { log: [], wish: '' }; fetching = null;
   render();
 }
-const forget = () => { S.decky = { log: [], wish: '' }; S.used = null; counting = null; later.length = 0; call('aiReset'); render(); };
+const forget = () => { chatModel(''); S.decky = { log: [], wish: '' }; S.used = null; counting = null; later.length = 0; call('aiReset'); render(); };
 /** Whether Decky still works on the open key or action, so it may not be closed yet. */
 export const busyHere = () => !!S.edit && S.thinking?.place === place().id;
 
@@ -61,7 +61,7 @@ async function ask(wish, spoken) {
   if (box) { box.value = ''; grow(box); } // the page leaves a box alone while the user types in it
   change({ log: [...log.filter(e => !e.error), { me: wish, on: placeName(where) }], wish: '' });
   let answer;
-  try { answer = await call('ai', { text: wish, code: where.kind === 'page' ? '' : now(), when: where.kind, place: where.id, on: !!waiting(log), spoken: spoken === true }); }
+  try { answer = await call('ai', { text: wish, code: where.kind === 'page' ? '' : now(), when: where.kind, place: where.id, on: !!waiting(log), spoken: spoken === true, model: modelNow() }); }
   catch (e) { answer = { error: e.message }; }
   if (S.thinking?.round !== round) return;
   if (spoken === true && answer.text) { // what was read aloud before a change stays to be read
@@ -301,6 +301,22 @@ function modePick() {
       h('option', { value: 'ask', 'data-image': ICONS.ask, 'data-note': t('Du siehst erst eine Vorschau und entscheidest.') }, t('Fragen')),
       h('option', { value: 'auto', 'data-image': ICONS.bolt, 'data-note': t`${NAME} setzt es gleich um. Rückgängig geht immer.` }, t('Auto'))));
 }
+// The model of this chat. It is kept over a restart, and a new chat has the one from the settings again.
+const PICKED = 'deck.model';
+let picked = (() => { try { return JSON.parse(localStorage.getItem(PICKED)) || {}; } catch { return {}; } })();
+const servedBy = () => [S.config.settings.aiProvider, S.config.settings.aiAddress || ''].join(' '); // a model only belongs to its provider
+const modelNow = () => picked.model && picked.at === servedBy() ? picked.model : S.config.settings.aiModel;
+function chatModel(model) {
+  picked = model && model !== S.config.settings.aiModel ? { model, at: servedBy() } : {};
+  if (picked.model) localStorage.setItem(PICKED, JSON.stringify(picked)); else localStorage.removeItem(PICKED);
+}
+function modelPick() {
+  const standard = S.config.settings.aiModel, model = modelNow();
+  if (!standard) return;
+  const all = [...new Set([standard, model, ...(S.aiState?.models || [])])];
+  return h('span', { class: cx('modepick modelpick', model !== standard && 'own'), key: 'model', 'data-tip': t`Modell: ${model}` }, h('span', {}, model), icon('down'),
+    h('select', { value: model, 'aria-label': t`Modell: ${model}`, onChange: e => { chatModel(e.target.value); render(); } }, all.map(m => h('option', { value: m, key: m, 'data-note': m === standard ? t('Standard') : undefined }, m))));
+}
 /** What was said goes into the box at the cursor. More of the same turn takes the place of what is there of it, unless the user changed that. */
 function heard(text, turn) {
   const mine = talk(), box = sideDoc()?.getElementById('wish'), value = box ? box.value : mine.wish;
@@ -338,9 +354,9 @@ export function chatPanel() {
       S.voice?.text && h('p', { class: 'me live', key: 'live' }, S.voice.text),
       log.length > 0 && suggested('in')),
     !log.length && suggested(),
-    h('div', { class: 'saytop', key: 'top' }, modePick(), log.length > 0 && !works && !S.voice && h('button', { class: 'restart', key: 'restart', onClick: forget }, icon('restart'), t('Neu anfangen'))),
+    h('div', { class: 'saytop', key: 'top' }, modePick(), modelPick(), log.length > 0 && !works && !S.voice && h('button', { class: 'restart', key: 'restart', onClick: forget }, icon('restart'), t('Neuer Chat'))),
     S.voice ? voicePanel(stop) : h('div', { class: 'say', key: 'say' }, [h('div', { class: cx('saybox', speechReady() && 'hears'), key: 'box' }, h('textarea', { id: 'wish', rows: 1, 'aria-label': t('Dein Wunsch'), 'data-tip': byEnter ? t('Enter schickt ab, Umschalt+Enter macht eine neue Zeile') : t('Strg+Enter schickt ab'), placeholder: log.length ? t('Was soll anders sein?') : t('Beschreib es einfach'), value: wish, onInput: e => { const was = !mine.wish.trim(); mine.wish = e.target.value; grow(e.target); if (was === !!mine.wish.trim()) render(); }, onKeyDown: e => { if (e.key === 'Enter' && !e.isComposing && (e.ctrlKey || byEnter && !e.shiftKey)) { e.preventDefault(); ask(mine.wish); } } }),
-        speechReady() && h('span', { class: 'mics', key: 'mics' }, S.mic ? iconButton('mic', t('Diktat beenden'), () => dictate(), 'x mic on', { key: 'mic', 'aria-pressed': 'true' }) : iconButton('mic', t('Sprechen statt tippen'), () => dictate(heard, saidAll), 'x mic', { key: 'mic' }), micPick())),
+        speechReady() && h('span', { class: 'mics', key: 'mics' }, S.mic ? iconButton('miclevel', t('Diktat beenden'), () => dictate(), 'x mic on', { key: 'mic', 'aria-pressed': 'true' }) : iconButton('mic', t('Sprechen statt tippen'), () => dictate(heard, saidAll), 'x mic', { key: 'mic' }), micPick())),
       works ? iconButton('close', t('Abbrechen'), stop, 'round', { key: 'stop' }) : !wish.trim() && canTalk() ? iconButton('voice', t`Mit ${NAME} reden`, () => talkTo(ask, cut), 'round main', { key: 'voice' })
         : iconButton('send', t('Abschicken'), () => ask(mine.wish), 'round main', { key: 'send' })]), withTokens() && tokenLine()]);
 }
