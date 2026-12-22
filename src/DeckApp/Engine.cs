@@ -60,6 +60,7 @@ sealed class Engine : IDisposable
     {
         _off = true;
         _rest = _config.Settings.Off;
+        if (_rest == "logo") _jobs.Enqueue(() => Disconnect(true)); // the loop does not end before Windows does
         Redraw();
         Thread.Sleep(1200);
     }
@@ -472,7 +473,7 @@ sealed class Engine : IDisposable
         bool elgatoRuns = elgato.Length > 0;
         foreach (var process in elgato) process.Dispose();
         if (_deck != null && (elgatoRuns || _deck.Closed)) Disconnect(false);
-        if (_deck != null || elgatoRuns || _serial == null) { if (_deck == null) Control = elgatoRuns ? "elgato" : "none"; return; }
+        if (_deck != null || elgatoRuns || _serial == null || _off) { if (_deck == null) Control = elgatoRuns ? "elgato" : "none"; return; }
         _deck = DeckDevice.TryOpen(_serial);
         if (_deck == null) { Control = DeckDevice.Connected().Exists(f => f.Serial == _serial) ? "busy" : "none"; return; }
         Control = "ok";

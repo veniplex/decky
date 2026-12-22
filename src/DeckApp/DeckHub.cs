@@ -70,7 +70,7 @@ sealed class DeckHub : IDisposable
     }
 
     public void SetAsleep(bool asleep) { lock (_gate) foreach (var engine in _others.Values.Prepend(_main)) engine.SetAsleep(asleep); }
-    public void SetOff() { lock (_gate) foreach (var engine in _others.Values.Prepend(_main)) engine.SetOff(); }
+    public void SetOff() { Log.Write("Windows shuts down"); lock (_gate) foreach (var engine in _others.Values.Prepend(_main)) engine.SetOff(); }
 
     public void Dispose()
     {

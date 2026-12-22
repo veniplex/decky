@@ -3,6 +3,7 @@ version: 4
 settings:
   asleep: page:Ruhezustand
   quit: page:Beendet
+  off: page:Beendet
 pages:
 - id: default
   name: Standard
