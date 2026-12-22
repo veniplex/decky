@@ -460,7 +460,10 @@ export function speechFields() {
       access(s.speechProvider, s.speechAddress, state, loadSpeech, t('Modell für Sprache'), s.speechModel, v => setting(x => { x.speechModel = v.trim() || undefined; })),
       pickField(t('Sprache beim Reden'), s.speechLanguage || '', [['', t`Wie die App (${LANGUAGES[language]})`], ...Object.entries(LANGUAGES)], chooseLanguage),
       switchField(t('Gesprochenes sofort abschicken'), !!s.speechSend, on => setting(x => { x.speechSend = on; })),
-      voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved)]];
+      voiceField(s.speechProvider === 'openai' && state.saved || s.aiProvider === 'openai' && S.aiState?.saved),
+      // the standard ones are Live.Ears and Live.Mouth
+      s.speechProvider === 'openai' && pickField(t('Mitschreiben im Sprachmodus'), s.speechLive || '', [['', 'gpt-live-transcribe'], ['same', t('Wie das Modell für Sprache')]], v => setting(x => { x.speechLive = v || undefined; })),
+      (s.speechVoice || '').startsWith('openai:') && pickField(t('Modell für die Stimme'), s.speechMouth || '', [['', 'gpt-realtime-2.1-mini'], ['gpt-4o-mini-tts', 'gpt-4o-mini-tts']], v => setting(x => { x.speechMouth = v || undefined; }))]];
 }
 
 /** The settings of the AI. Brief leaves out the chat details and the talking, for the guide of the first start. */

@@ -231,6 +231,10 @@ sealed class Settings
     public string? SpeechVoice { get; set; }
     /// <summary>How fast that voice speaks, 0.25 to 1.5. 1 is how it speaks by itself, empty is the standard, see Live.</summary>
     public double? SpeechSpeed { get; set; }
+    /// <summary>What writes down the user in voice mode with OpenAI: a live model, "same" for SpeechModel after every turn, empty for Live.Ears.</summary>
+    public string? SpeechLive { get; set; }
+    /// <summary>What speaks with a voice of OpenAI: a realtime model or a tts model, which reads sentence by sentence, empty for Live.Mouth.</summary>
+    public string? SpeechMouth { get; set; }
     /// <summary>Lets other AI programs connect, see McpServer.</summary>
     public bool Mcp { get; set; }
     /// <summary>The colors offered in every color field, as #RRGGBB. Empty takes the standard colors.</summary>
